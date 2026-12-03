@@ -119,7 +119,12 @@ def test_tune_picks_cheapest_within_margin(tmp_path, monkeypatch):
     (case / "case.json").write_text(json.dumps({"prompt": "p", "gate": "true"}))
     (root / "evals/agents/settings.json").write_text(json.dumps({"x": {"model": "fable", "effort": "medium"}}))
     scores = {"haiku:medium": 0.5, "sonnet:medium": 0.92, "fable:medium": 1.0}
-    monkeypatch.setattr(tune_agents, "run_case", lambda root, a, c, m, e, t: {"frac": scores[f"{m}:{e}"]})
+    monkeypatch.setattr(tune_agents, "run_case", lambda root, a, c, m, e, t, k=None: {"frac": scores[f"{m}:{e}"]})
     assert tune_agents.main([str(root), "x", "--grid", ",".join(scores), "--margin", "0.1"]) == 0
     assert json.loads((root / "evals/agents/settings.json").read_text())["x"]["model"] == "sonnet"
     assert "model: sonnet" in (root / "agents/x.md").read_text()
+
+
+def test_fill_in_keeps_json_braces():
+    out = tune_agents.fill_in('write {"check": "<cmd>"} to {workdir}/x', {"workdir": "/w"})
+    assert out == 'write {"check": "<cmd>"} to /w/x'

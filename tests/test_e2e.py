@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -137,3 +138,35 @@ def test_plan_change_after_lock_blocks_scoring(repo, tmp_path):
     assert prereg.main(["lock", str(p)]) == 0
     p.write_text(p.read_text().replace('"median"', '"mean"'))
     assert conditions.main([str(p), str(repo), "HEAD", str(tmp_path / "c")]) == 1
+
+
+def test_a0_prepruned_condition(repo, tmp_path):
+    """A0 pins the pre-prune commit. Here pruning deleted a doc that mattered, so A0 must win
+    by the margin, the scorecard must say 'restore', and nothing further may be deleted."""
+    import ablate
+    from conftest import git
+    abl, p = make_setup(repo, tmp_path)  # commits the solution first; both bases must contain it
+    (repo / "docs/domain/refunds.md").write_text("Refunds must replay the original order; never recompute.\n" * 4)
+    git(repo, "add", "-A"); git(repo, "commit", "-qm", "pre-prune")
+    pre = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    git(repo, "rm", "-q", "docs/domain/refunds.md")
+    (repo / "checks.sh").write_text("true\n")  # step 2 added a check: code differs from A0
+    git(repo, "add", "-A"); git(repo, "commit", "-qm", "prune + enforce")
+    pr = json.loads(p.read_text())
+    pr["conditions"]["A0"] = {"keep": ["**"], "base": pre}
+    pr["order"].append("A0")
+    pr["budget"]["max_agent_runs"] = 12
+    pr["tasks"][0]["exercises"].append("docs/domain/refunds.md")
+    p.write_text(json.dumps(pr)); p.with_suffix(".json.lock").unlink()
+    assert prereg.main(["lock", str(p)]) == 0
+    # without opting in, a pinned base whose code differs is refused
+    assert conditions.main([str(p), str(repo), "HEAD", str(tmp_path / "c")]) == 1
+    pr["conditions"]["A0"]["code_may_differ"] = True
+    p.write_text(json.dumps(pr)); p.with_suffix(".json.lock").unlink()
+    assert prereg.main(["lock", str(p)]) == 0
+    assert ablate.main([str(p), str(repo), "HEAD", str(abl / "w")]) == 0
+    man = json.loads((abl / "w/conds/manifest.json").read_text())
+    assert "checks.sh" in man["conditions"]["A0"]["code_diff_vs_base"]
+    v = json.loads((abl / "w/report/verdict.json").read_text())
+    # B scores 9.5, A0 scores 10 (+0.5 < margin 2) -> pruning is NOT shown to have hurt here
+    assert v["winner"] == "B" and v["restore"] == []

@@ -33,12 +33,20 @@ DEFAULT_CMD = ("claude -p --plugin-dir {root} --agent {agent} --model {model} --
                "--permission-mode bypassPermissions")
 
 
+def fill_in(template: str, values: dict) -> str:
+    """Replace only known {placeholders}; leave other braces (e.g. JSON in prompts) alone."""
+    for k, v in values.items():
+        template = template.replace("{" + k + "}", str(v))
+    return template
+
+
 def cost_rank(cell: str) -> tuple[int, int]:
     m, e = cell.split(":")
     return MODEL_RANK.get(m, 99), EFFORT_RANK.get(e, 99)
 
 
-def run_case(root: Path, agent: str, case: Path, model: str, effort: str, cmd_t: str) -> dict:
+def run_case(root: Path, agent: str, case: Path, model: str, effort: str, cmd_t: str,
+             keep: Path | None = None) -> dict:
     spec = json.loads((case / "case.json").read_text())
     with tempfile.TemporaryDirectory() as td:
         work = Path(td) / "w"
@@ -48,14 +56,20 @@ def run_case(root: Path, agent: str, case: Path, model: str, effort: str, cmd_t:
                 "scripts": str((root / "skills/context-diet/scripts").resolve())}
         t0 = time.time()
         res = sh(cmd_t.format(root=root, agent=agent, model=model, effort=effort), work,
-                 stdin=spec["prompt"].format(**fill), timeout=3600)
+                 stdin=fill_in(spec["prompt"], fill), timeout=3600)
         secs = time.time() - t0
         cost = None
         try:
             cost = json.loads(res.stdout).get("total_cost_usd")
         except (json.JSONDecodeError, AttributeError):
             pass
-        g = parse_probe(sh(spec["gate"].format(**fill), work, timeout=1800))
+        gate = sh(fill_in(spec["gate"], fill), work, timeout=1800)
+        g = parse_probe(gate)
+        if keep:
+            dest = keep / f"{model}-{effort}" / f"{case.name}-{int(t0)}"
+            shutil.copytree(td, dest, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+            (dest / "gate.log").write_text(gate.stdout + gate.stderr)
+            (dest / "agent.out").write_text(res.stdout + res.stderr)
         return {"case": case.name, "frac": g["frac"], "seconds": round(secs, 1), "cost_usd": cost}
 
 
@@ -75,6 +89,7 @@ def main(argv=None) -> int:
     ap.add_argument("--margin", type=float, default=0.1)
     ap.add_argument("--cmd", default=DEFAULT_CMD)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--keep", type=Path, help="copy each run's workdir, agent output and gate log here")
     a = ap.parse_args(argv)
     cases = sorted(p for p in (a.root / "evals/agents" / a.agent / "cases").glob("*") if (p / "case.json").exists())
     if not cases:
@@ -84,7 +99,7 @@ def main(argv=None) -> int:
     results = {}
     for cell in grid:
         m, e = cell.split(":")
-        rows = [run_case(a.root, a.agent, c, m, e, a.cmd) for c in cases for _ in range(a.reps)]
+        rows = [run_case(a.root, a.agent, c, m, e, a.cmd, a.keep) for c in cases for _ in range(a.reps)]
         results[cell] = {"pass_rate": sum(r["frac"] for r in rows) / len(rows), "rows": rows}
         print(f"{cell}: pass_rate={results[cell]['pass_rate']:.2f}", flush=True)
     best = max(r["pass_rate"] for r in results.values())

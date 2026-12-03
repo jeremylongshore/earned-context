@@ -13,6 +13,9 @@ if domain:
 ev.append({"type": "assistant", "message": {"content": uses}})
 with open("src/app.py", "a") as f:
     f.write("\ndef refund(order):\n    return dict(order)  # %s\n" % ("immutable-copy" if domain else "mutates"))
+if os.path.exists("docs/domain/refunds.md"):
+    with open("src/app.py", "a") as f:
+        f.write("# refund-aware\n")
 if os.path.exists("AGENTS.md"):
     with open("AGENTS.md", "a") as f:
         f.write("\nagent touched this\n")

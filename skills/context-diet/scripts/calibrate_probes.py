@@ -51,26 +51,32 @@ def main(argv=None) -> int:
     except PreregError as e:
         print(f"PREREG ERROR: {e}")
         return 1
-    files = snapshot(a.repo, a.base)
+    bases = [a.base] + sorted({c["base"] for c in pr["conditions"].values() if c.get("base")})
     ok, report = True, {}
-    for t in pr["tasks"]:
-        solved = probe_on(files, t, None)
-        unsolved = probe_on(files, t, t.get("setup_patch")) if t.get("setup_patch") else {"frac": None}
-        errs = []
-        if not t.get("setup_patch"):
-            errs.append("task has no setup_patch: the agent would start from the solved state")
-        if solved.get("frac") is None or solved["frac"] < a.min_solved:
-            errs.append(f"probes pass only {solved.get('frac')} on BASE (solution); need >= {a.min_solved}")
-        if unsolved.get("error"):
-            errs.append(unsolved["error"])
-        elif unsolved.get("frac") is not None and unsolved["frac"] > a.max_unsolved:
-            errs.append(f"probes pass {unsolved['frac']} on the unsolved start; need <= {a.max_unsolved}")
-        report[t["id"]] = {"solved": solved, "unsolved": unsolved, "errors": errs}
-        ok &= not errs
-        print(f"{t['id']}: solved={solved.get('frac')} unsolved={unsolved.get('frac')} "
-              + ("OK" if not errs else "FAIL: " + "; ".join(errs)))
+    for b in bases:
+        files = snapshot(a.repo, b)
+        for t in pr["tasks"]:
+            ok &= check_task(files, t, f"{t['id']}@{b}", a, report)
     print(json.dumps(report, indent=2))
     return 0 if ok else 1
+
+
+def check_task(files, t, label, a, report) -> bool:
+    solved = probe_on(files, t, None)
+    unsolved = probe_on(files, t, t.get("setup_patch")) if t.get("setup_patch") else {"frac": None}
+    errs = []
+    if not t.get("setup_patch"):
+        errs.append("task has no setup_patch: the agent would start from the solved state")
+    if solved.get("frac") is None or solved["frac"] < a.min_solved:
+        errs.append(f"probes pass only {solved.get('frac')} on BASE (solution); need >= {a.min_solved}")
+    if unsolved.get("error"):
+        errs.append(unsolved["error"])
+    elif unsolved.get("frac") is not None and unsolved["frac"] > a.max_unsolved:
+        errs.append(f"probes pass {unsolved['frac']} on the unsolved start; need <= {a.max_unsolved}")
+    report[label] = {"solved": solved, "unsolved": unsolved, "errors": errs}
+    print(f"{label}: solved={solved.get('frac')} unsolved={unsolved.get('frac')} "
+          + ("OK" if not errs else "FAIL: " + "; ".join(errs)))
+    return not errs
 
 
 if __name__ == "__main__":

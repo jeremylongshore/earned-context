@@ -64,6 +64,12 @@ def main(argv=None) -> int:
         print(f"cannot resolve {a.base}", file=sys.stderr)
         return 1
 
+    # Pinned per-condition bases (e.g. A0) are part of the experiment's identity too.
+    pinned = {c: subprocess.run(["git", "rev-parse", v["base"]], cwd=a.repo, capture_output=True,
+                                text=True).stdout.strip() for c, v in pr["conditions"].items() if v.get("base")}
+    if any(not s for s in pinned.values()):
+        print(f"cannot resolve pinned condition bases: {pinned}", file=sys.stderr)
+        return 1
     P = str(a.prereg)
     conds, runs, blinded = w / "conds", w / "runs", w / "blinded"
     key, judge_out, leaks = w / "sealed" / "key.json", w / "judge.json", w / "leaks.json"
@@ -97,8 +103,8 @@ def main(argv=None) -> int:
 
     sp = w / "state.json"
     state = json.loads(sp.read_text()) if sp.exists() else {"prereg_sha": sha256_file(a.prereg), "base": base_sha,
-                                                            "done": {}}
-    if state["prereg_sha"] != sha256_file(a.prereg) or state["base"] != base_sha:
+                                                            "pinned": pinned, "done": {}}
+    if state["prereg_sha"] != sha256_file(a.prereg) or state["base"] != base_sha or state.get("pinned", {}) != pinned:
         print("prereg or base commit changed since this experiment started — start a new WORKDIR", file=sys.stderr)
         return 1
     for stage in STAGES:

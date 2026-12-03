@@ -106,16 +106,26 @@ def main(argv=None) -> int:
         md.append(f"| {t} | {c} | {r} | {j:.1f} | {p:.2f} | {tot:.2f} |")
     out.mkdir(parents=True, exist_ok=True)
     keep_files = manifest["conditions"][overall["winner"]]["text_files"]
-    losers = sorted(set(manifest["conditions"][order[-1]]["text_files"]) - set(keep_files))
+    base_conds = [c for c in order if not pr["conditions"][c].get("base")]
+    in_base = set(manifest["conditions"][base_conds[-1]]["text_files"]) if base_conds else set()
+    losers = sorted(in_base - set(keep_files))
     covered, untested = coverage(losers, pr["tasks"])
     delete_files = covered
+    pinned_winner = bool(pr["conditions"][overall["winner"]].get("base"))
+    restore = sorted(set(keep_files) - in_base) if pinned_winner else []
+    if pinned_winner:
+        delete_files = []  # pruning already hurt; deleting more on top of it is not supported by this result
+    if pinned_winner:
+        md.append(f"\n**{overall['winner']} pins base {pr['conditions'][overall['winner']]['base']} and won: "
+                  "the prune step cost quality. Revert it for the files below before deleting anything.**\n")
+        md += [f"- restore {f}" for f in restore] or ["- (text identical; the difference is in code)"]
     md.append("\n## Delete (tested by a task and did not earn its context)\n")
     md += [f"- {f}" for f in delete_files] or ["- none"]
     md.append("\n## Untested (no task exercises it: NOT deleted; add a task or decide by hand)\n")
     md += [f"- {f}" for f in untested] or ["- none"]
     (out / "scorecard.md").write_text("\n".join(md) + "\n")
     dump({"winner": overall["winner"], "per_task": verdicts, "keep": keep_files, "delete": delete_files,
-          "untested": untested, "judge_noise": judge_noise,
+          "untested": untested, "judge_noise": judge_noise, "restore": restore,
           "never_opened": never, "skills_never_opened": skills_never}, out / "verdict.json")
     print((out / "scorecard.md").read_text())
     return 0

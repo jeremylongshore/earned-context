@@ -1,0 +1,30 @@
+{
+  "best": 1.0,
+  "grid": {
+    "fable:medium": {
+      "pass_rate": 1.0,
+      "rows": [
+        {
+          "case": "seed-python",
+          "cost_usd": 0.1175504,
+          "frac": 1.0,
+          "seconds": 13.9
+        },
+        {
+          "case": "seed-python",
+          "cost_usd": 0.10483,
+          "frac": 1.0,
+          "seconds": 12.1
+        },
+        {
+          "case": "seed-python",
+          "cost_usd": 0.1073984,
+          "frac": 1.0,
+          "seconds": 12.9
+        }
+      ]
+    }
+  },
+  "margin": 0.1,
+  "winner": "fable:medium"
+}

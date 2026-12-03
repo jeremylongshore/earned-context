@@ -5,7 +5,11 @@ Each snapshot = `git archive BASE` minus the text-under-test files that the
 condition does not keep. Snapshots have no git history, so a run cannot
 `git log`/`git show` its way to text that was removed.
 
-Verifies the conditions differ ONLY in text-under-test paths and that byte
+A condition may set "base": REF (e.g. A0 = the pre-prune commit, to test
+whether pruning cost anything); its code may then differ only if it sets
+"code_may_differ": true, and the differing files are listed in the manifest.
+
+Verifies the other conditions differ ONLY in text-under-test paths and that byte
 size strictly increases along prereg `order`.
 
 usage: conditions.py PREREG REPO BASE_REF OUT_DIR
@@ -51,7 +55,10 @@ def main(argv=None) -> int:
     tut = pr["text_under_test"]
     built, manifest = {}, {"base_ref": ref, "conditions": {}}
     for cond in pr["order"]:
-        files = select(base, tut, pr["conditions"][cond]["keep"])
+        spec = pr["conditions"][cond]
+        # A condition may pin its own base (e.g. A0 = the pre-prune commit). Its code may differ
+        # from BASE (step 2 added checks), so it must opt in with code_may_differ.
+        files = select(snapshot(repo, spec["base"]) if spec.get("base") else base, tut, spec["keep"])
         built[cond] = files
         dest = out / cond
         for p, b in files.items():
@@ -59,17 +66,28 @@ def main(argv=None) -> int:
             (dest / p).write_bytes(b)
         text = {p: len(b) for p, b in files.items() if matches(p, tut)}
         manifest["conditions"][cond] = {
+            "base": spec.get("base", ref),
             "text_files": sorted(text), "text_bytes": sum(text.values()),
             "tree_sha256": hashlib.sha256(b"".join(p.encode() + b"\0" + files[p] for p in sorted(files))).hexdigest()}
 
     # Invariant 1: non-text files identical across all conditions.
     errors = []
-    ref_cond = pr["order"][0]
-    for cond in pr["order"][1:]:
+    ref_cond = next((c for c in pr["order"] if not pr["conditions"][c].get("base")), None)
+    if ref_cond is None:
+        errors.append("at least one condition must use BASE (no 'base' override)")
+    for cond in pr["order"]:
+        if cond == ref_cond or ref_cond is None:
+            continue
         diff = {p for p in set(built[cond]) ^ set(built[ref_cond]) if not matches(p, tut)}
         diff |= {p for p in set(built[cond]) & set(built[ref_cond])
-                 if built[cond][p] != built[ref_cond][p]}
-        if diff:
+                 if not matches(p, tut) and built[cond][p] != built[ref_cond][p]}
+        spec = pr["conditions"][cond]
+        if spec.get("base"):
+            manifest["conditions"][cond]["code_diff_vs_base"] = sorted(diff)
+            if diff and not spec.get("code_may_differ"):
+                errors.append(f"{cond} pins base {spec['base']} and its code differs from BASE "
+                              f"({sorted(diff)[:5]}); set code_may_differ: true to accept")
+        elif diff:
             errors.append(f"{cond} vs {ref_cond} differ outside text_under_test: {sorted(diff)[:5]}")
     # Invariant 2: strictly increasing text along order.
     sizes = [manifest["conditions"][c]["text_bytes"] for c in pr["order"]]

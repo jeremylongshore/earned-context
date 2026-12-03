@@ -1,0 +1,24 @@
+{
+  "best": 1.0,
+  "grid": {
+    "fable:medium": {
+      "pass_rate": 1.0,
+      "rows": [
+        {
+          "case": "seed-no-print",
+          "cost_usd": 0.2091228,
+          "frac": 1.0,
+          "seconds": 21.4
+        },
+        {
+          "case": "seed-no-print",
+          "cost_usd": 0.15621680000000002,
+          "frac": 1.0,
+          "seconds": 20.2
+        }
+      ]
+    }
+  },
+  "margin": 0.1,
+  "winner": "fable:medium"
+}
