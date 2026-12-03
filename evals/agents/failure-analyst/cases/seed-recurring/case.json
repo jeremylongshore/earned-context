@@ -1,0 +1,4 @@
+{
+  "prompt": "Analyze the unblinded ablation at {workdir}/ablation using cluster_failures.py. Return only the JSON proposal list specified by your agent instructions. Propose mechanical checks only for recurring failures, with the exact failing run IDs in runs and must_fail_on. Do not implement or propose prose/docs changes.",
+  "gate": "python {case}/gate.py {output}"
+}

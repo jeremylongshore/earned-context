@@ -1,0 +1,5 @@
+{
+  "setup": "bash {case}/setup.sh {workdir} {scripts}",
+  "prompt": "Mine exactly one task from the real history in {workdir}/repo at BASE=HEAD. Inventory is {workdir}/inventory.json. Write all output OUTSIDE that repo in {workdir}/out, including out/prereg.json. Use mine_tasks.py to select and emit the function-plus-tests change. Write hidden behavior probes that pass on BASE and fail after its setup patch, a task prompt without references to docs or the solution, rubric and exercises. The prereg must include text_under_test [CLAUDE.md, docs/**], conditions A keep **, B keep CLAUDE.md and docs/domain/**, C keep CLAUDE.md; order [C,B,A], replicates 3, scoring rubric_file pointing at your rubric, prune_rule statistic median and margin 2, and your task entry with absolute paths. Run calibrate_probes.py with --allow-unlocked before finishing. Do not lock or run an ablation.",
+  "gate": "bash {case}/gate.sh {workdir} {scripts}"
+}

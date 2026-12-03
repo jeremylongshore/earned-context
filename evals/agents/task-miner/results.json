@@ -1,0 +1,32 @@
+{
+  "best": 1.0,
+  "grid": {
+    "fable:medium": {
+      "pass_rate": 1.0,
+      "rows": [
+        {
+          "agent_exit": 0,
+          "case": "seed-history",
+          "cost_usd": 0.5248532,
+          "frac": 1.0,
+          "gate_exit": 0,
+          "seconds": 62.9
+        },
+        {
+          "agent_exit": 0,
+          "case": "seed-history",
+          "cost_usd": 0.5287822,
+          "frac": 1.0,
+          "gate_exit": 0,
+          "seconds": 70.9
+        }
+      ]
+    }
+  },
+  "margin": 0.1,
+  "runtime_evidence": {
+    "explicit_effort_argument": true,
+    "frontmatter_effort": "unverified"
+  },
+  "winner": "fable:medium"
+}

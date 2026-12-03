@@ -9,7 +9,9 @@ usage: tune_agents.py PLUGIN_ROOT AGENT [--grid fable:medium,sonnet:low,...] [--
 Cases: PLUGIN_ROOT/evals/agents/AGENT/cases/<case>/
   case.json  {"prompt": "...", "gate": "<shell cmd>"}   # gate prints "passed/total"
   fixture/   copied to a temp workdir; agent and gate both run there.
-Placeholders in prompt/gate: {workdir} {case} {scripts}.
+Optional case.json setup runs instead of the default single-commit git init.
+Placeholders: {workdir} {case} {scripts}; gate also gets {output}, the agent JSON.
+Setup and gate are trusted local shell commands, not agent-generated instructions.
 Frontmatter effort is configuration, not verified runtime evidence. The default
 measurement command passes --effort explicitly; JSON currently does not confirm
 that an effort value was inherited from agent frontmatter.
@@ -20,6 +22,7 @@ import argparse
 import datetime
 import json
 import re
+import shlex
 import shutil
 import tempfile
 import time
@@ -50,13 +53,21 @@ def cost_rank(cell: str) -> tuple[int, int]:
 
 def run_case(root: Path, agent: str, case: Path, model: str, effort: str, cmd_t: str,
              keep: Path | None = None) -> dict:
+    root = root.resolve()  # the command runs in another cwd; '.' still means the plugin root
     spec = json.loads((case / "case.json").read_text())
     with tempfile.TemporaryDirectory() as td:
         work = Path(td) / "w"
         shutil.copytree(case / "fixture", work) if (case / "fixture").exists() else work.mkdir()
-        sh("git init -q -b main && git add -A && git -c user.name=x -c user.email=x@x commit -qm init", work)
         fill = {"workdir": str(work), "case": str(case.resolve()),
-                "scripts": str((root / "skills/earned-context/scripts").resolve())}
+                "scripts": str((root / "skills/earned-context/scripts").resolve()),
+                "output": str(Path(td) / "agent-output.json")}
+        shell_fill = {k: shlex.quote(v) for k, v in fill.items()}
+        setup = spec.get("setup")
+        init = sh(fill_in(setup, shell_fill) if setup else
+                  "git init -q -b main && git add -A && git -c user.name=x -c user.email=x@x commit --allow-empty -qm init",
+                  work, timeout=300)
+        if init.returncode:
+            raise RuntimeError(f"case {case.name} setup failed (exit {init.returncode}); agent not started")
         t0 = time.time()
         res = sh(cmd_t.format(root=root, agent=agent, model=model, effort=effort), work,
                  stdin=fill_in(spec["prompt"], fill), timeout=3600)
@@ -66,14 +77,18 @@ def run_case(root: Path, agent: str, case: Path, model: str, effort: str, cmd_t:
             cost = json.loads(res.stdout).get("total_cost_usd")
         except (json.JSONDecodeError, AttributeError):
             pass
-        gate = sh(fill_in(spec["gate"], fill), work, timeout=1800)
+        Path(fill["output"]).write_text(res.stdout)
+        gate = sh(fill_in(spec["gate"], shell_fill), work, timeout=1800)
         g = parse_probe(gate)
+        if res.returncode:
+            g["frac"] = 0.0
         if keep:
-            dest = keep / f"{model}-{effort}" / f"{case.name}-{int(t0)}"
+            dest = keep / f"{model}-{effort}" / f"{case.name}-{time.time_ns()}"
             shutil.copytree(td, dest, symlinks=True, ignore=shutil.ignore_patterns(".git"))
             (dest / "gate.log").write_text(gate.stdout + gate.stderr)
             (dest / "agent.out").write_text(res.stdout + res.stderr)
-        return {"case": case.name, "frac": g["frac"], "seconds": round(secs, 1), "cost_usd": cost}
+        return {"case": case.name, "frac": g["frac"], "seconds": round(secs, 1), "cost_usd": cost,
+                "agent_exit": res.returncode, "gate_exit": gate.returncode}
 
 
 def set_frontmatter(md: Path, model: str, effort: str) -> None:
