@@ -69,18 +69,20 @@ bound and **strictly greater than judge noise**, as the scoring gate requires.
 
 ## Test
 
-`pytest -q tests` runs 37 tests, including the full pipeline through `ablate.py` with a deterministic fake agent and judge, tamper detection, the budget cap, and the A0 pre-prune condition.
+`pytest -q tests` runs 51 tests, including the full pipeline through `ablate.py` with a deterministic fake agent and judge, auth preflight, case setup/gates, the unlocked margin pilot, scorecard context categories, icon validation, tamper detection, the budget cap, and the A0 pre-prune condition.
 
 ## Live results so far
 
-The subagents' defaults (Fable, medium effort) were run against the seed cases through their real check scripts:
+The configured defaults (Fable, explicit medium effort in the tuning command) were run against seed cases through their real check scripts. Times and costs below are means per run:
 
-| Agent | Runs | Score | Time / cost per run |
-|---|---|---|---|
-| claim-auditor | 3 | 100% agreement with the gold labels | ~14 s, ~$0.11 |
-| enforcer | 2 | 2/2: check proven by `prove_check.py`, then the prose deleted | ~20 s, ~$0.18 |
+| Agent | Runs | Score | Time / reported USD per run | Evidence |
+|---|---|---|---|---|
+| claim-auditor | 3 | 100% agreement with the gold labels | 13.0 s / $0.110 | [Prior record](evals/agents/claim-auditor/results.json) |
+| enforcer | 2 | 2/2: check proven by `prove_check.py`, then the prose deleted | 20.8 s / $0.183 | [Prior record](evals/agents/enforcer/results.json) |
+| task-miner | 2 | 2/2: probes pass on solved BASE and fail on setup-patched input | 66.9 s / $0.527 | [New seed run](evals/agents/task-miner/results.json) |
+| failure-analyst | 2 | 2/2: only the recurring failure receives a mechanical-check proposal, with exact failing runs | 19.7 s / $0.095 | [New seed run](evals/agents/failure-analyst/results.json) |
 
-The seed sets are tiny (4 claims, 1 rule), so they show the agents work, not that Fable/medium is the cheapest setting that holds up. Grow `evals/agents/*/cases/` before running `tune_agents.py` for real.
+The first two rows preserve earlier measurements; they were not rerun for this update. Costs are Claude CLI-reported estimates, not invoices. Each agent has only one synthetic seed case: these passes do not establish broad reliability or the cheapest model/effort setting. All four settings remain unchanged. Grow `evals/agents/*/cases/` before using a competitive tuning grid to select defaults.
 
 ## Credits
 
