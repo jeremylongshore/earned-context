@@ -48,12 +48,11 @@
   "agent": {
     "cmd": "claude -p --model {model} --setting-sources project --strict-mcp-config --output-format stream-json --verbose --permission-mode bypassPermissions",
     "model": "claude-opus-5-5",
-    "env": {
-      "CLAUDE_CONFIG_DIR": "/tmp/ablation-claude-config"
-    },
+    "env": {},
     "timeout_s": 1800,
     "parallel": 3
   },
+  "_auth": "OAuth: retain the authenticated config and isolate settings/MCP with --setting-sources project --strict-mcp-config. An empty CLAUDE_CONFIG_DIR needs separately supplied authentication, e.g. ANTHROPIC_API_KEY in the process environment; never put a key in this file. run.py makes one tiny preflight call with the exact agent command/environment before experiment runs (also through ablate.py); that extra call is outside max_agent_runs.",
   "judge": {
     "cmd": "claude -p --model claude-sonnet-5-5 --setting-sources project --strict-mcp-config --output-format text",
     "model": "claude-sonnet-5-5",

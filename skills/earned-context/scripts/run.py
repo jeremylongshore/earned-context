@@ -33,6 +33,33 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "x", "GIT_AUTHOR_EMAIL": "x@x", "GIT_COMMITTER_NAM
            "GIT_COMMITTER_EMAIL": "x@x", "GIT_AUTHOR_DATE": "2000-01-01T00:00:00Z",
            "GIT_COMMITTER_DATE": "2000-01-01T00:00:00Z"}
 PROBE_RE = re.compile(r"(\d+)\s*/\s*(\d+)")
+PREFLIGHT_PROMPT = "Reply with exactly OK. Do not use tools or change files."
+
+
+def agent_preflight(pr: dict, conds: Path) -> None:
+    """Check the exact agent command/environment before creating experiment runs."""
+    agent = pr["agent"]
+    with tempfile.TemporaryDirectory(prefix="earned-context-preflight-") as td:
+        work = Path(td) / "work"
+        shutil.copytree(conds / pr["order"][0], work)
+        cmd = agent["cmd"].format(model=agent.get("model", ""), prompt=shlex.quote(PREFLIGHT_PROMPT))
+        try:
+            result = sh(cmd, work, agent.get("env"), min(agent.get("timeout_s", 1800), 60),
+                        None if "{prompt}" in agent["cmd"] else PREFLIGHT_PROMPT)
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            raise RuntimeError("Agent preflight failed before experiment runs: command unavailable or timed out.") from exc
+        error = result.returncode != 0
+        try:
+            error = error or json.loads(result.stdout).get("is_error", False)
+        except (ValueError, AttributeError):
+            pass  # stream-json and custom command output need not be one JSON object
+        if error:
+            raise RuntimeError(
+                "Agent preflight failed with the configured command/environment before experiment runs. "
+                "Check authentication: an empty CLAUDE_CONFIG_DIR cannot use the normal OAuth login. "
+                "Supply an API key through the environment, or retain authenticated config and use "
+                "--setting-sources project --strict-mcp-config. No credential/output values are echoed."
+            )
 
 
 def sh(cmd, cwd, env=None, timeout=None, stdin=None):
@@ -101,6 +128,12 @@ def main(argv=None) -> int:
             done.add((d["task"], d["condition"], d["replicate"]))
     plan = [(t, c, r) for t in pr["tasks"] for c in pr["order"] for r in range(pr["replicates"])
             if (t["id"], c, r) not in done]
+    if plan:
+        try:
+            agent_preflight(pr, conds)
+        except RuntimeError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
     random.SystemRandom().shuffle(plan)  # interleave conditions so drift/rate limits hit all equally
     scratch = Path(tempfile.mkdtemp(prefix="w"))
 

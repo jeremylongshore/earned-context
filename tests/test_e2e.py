@@ -14,6 +14,23 @@ import score
 HERE = Path(__file__).parent
 
 
+def test_auth_preflight_aborts_before_runs(repo, tmp_path, capsys):
+    abl, p = make_setup(repo, tmp_path)
+    pr = json.loads(p.read_text())
+    pr["agent"]["cmd"] = f'{sys.executable} -c "import sys; print(\'PRIVATE_AUTH_CANARY\'); sys.exit(1)"'
+    p.write_text(json.dumps(pr)); p.with_suffix(".json.lock").unlink()
+    assert prereg.main(["lock", str(p)]) == 0
+    assert conditions.main([str(p), str(repo), "HEAD", str(abl / "conds")]) == 0
+    assert run.main([str(p), str(abl / "conds"), str(abl / "runs")]) == 1
+    assert not (abl / "runs").exists()
+    assert "PRIVATE_AUTH_CANARY" not in capsys.readouterr().err
+    import ablate
+    assert ablate.main([str(p), str(repo), "HEAD", str(abl / "w")]) == 1
+    state = json.loads((abl / "w/state.json").read_text())
+    assert "run" not in state["done"]
+    assert not (abl / "w/runs").exists()
+
+
 def test_full_pipeline(repo, tmp_path):
     abl = tmp_path / "ablation"
     (abl / "probes").mkdir(parents=True)
