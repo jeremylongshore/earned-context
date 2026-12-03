@@ -78,3 +78,7 @@ The seed sets are tiny (4 claims, 1 rule), so they show the agents work, not tha
 ## Credits
 
 Based on a prompt by Lauren (SpaceX). It set out the core method: replace agent-facing prose with executable checks, then run a pre-registered, blinded A/B/C ablation to prove what text earns its context window. This repo turns that prompt into a skill, subagents and scripts.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
