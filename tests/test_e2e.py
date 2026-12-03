@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+import pytest
 from pathlib import Path
 
 import blind
@@ -12,6 +13,31 @@ import run
 import score
 
 HERE = Path(__file__).parent
+
+
+@pytest.mark.parametrize('explicit', [False, True])
+def test_scorecard_distinguishes_auto_loaded_from_never_opened(repo, tmp_path, explicit):
+    abl, p = make_setup(repo, tmp_path)
+    assert conditions.main([str(p), str(repo), 'HEAD', str(abl/'conds')]) == 0
+    key, grades, rows = {}, {}, []
+    for cond in ['C', 'B', 'A']:
+        for rep in range(3):
+            rid = cond + str(rep)
+            key[rid] = {'task':'t1','condition':cond,'replicate':rep,'probe':{'frac':1}}
+            grades[rid] = {'score':9}
+            rows.append({'run':rid,'condition':cond,'opened':['CLAUDE.md'] if explicit else [],'leaks':[]})
+    for name, data in [('key.json',key),('judge.json',grades),('judge.repeat.json',{'C0':{'score':9}}),
+                       ('leaks.json',{'runs':rows,'auto_loaded_note':['CLAUDE.md'], 'context_differs_between_runs':False})]:
+        (abl/name).write_text(json.dumps(data))
+    assert score.main([str(p),str(abl/'key.json'),str(abl/'judge.json'),str(abl/'leaks.json'),
+                       str(abl/'conds/manifest.json'),str(abl/'report')]) == 0
+    verdict = json.loads((abl/'report/verdict.json').read_text())
+    for cond in ['C','B','A']:
+        assert 'CLAUDE.md' not in verdict['never_opened'][cond]
+        assert verdict['auto_loaded_never_opened'][cond] == ([] if explicit else ['CLAUDE.md'])
+    assert 'docs/arch.md' in verdict['never_opened']['A']
+    assert 'skills/foo/SKILL.md' in verdict['skills_never_opened']['A']
+    assert 'Auto-loaded, never explicitly opened' in (abl/'report/scorecard.md').read_text()
 
 
 def test_auth_preflight_aborts_before_runs(repo, tmp_path, capsys):

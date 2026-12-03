@@ -86,7 +86,10 @@ def main(argv=None) -> int:
     opened = defaultdict(set)
     for r in leaks["runs"]:
         opened[r["condition"]].update(r["opened"])
-    never = {c: sorted(set(manifest["conditions"][c]["text_files"]) - opened[c]) for c in order}
+    unopened = {c: set(manifest["conditions"][c]["text_files"]) - opened[c] for c in order}
+    annotated_auto = set(leaks.get("auto_loaded_note", []))
+    auto_loaded = {c: sorted(unopened[c] & annotated_auto) for c in order}
+    never = {c: sorted(unopened[c] - annotated_auto) for c in order}
     skills_never = {c: [f for f in never[c] if f.endswith("SKILL.md")] for c in order}
 
     md = [f"# Context ablation scorecard\n",
@@ -108,7 +111,12 @@ def main(argv=None) -> int:
     disagree = {t: v["winner"] for t, v in verdicts.items() if t != "__all__" and v["winner"] != overall["winner"]}
     if disagree:
         md.append(f"Per-task winners disagree with overall: {disagree} — inspect before deleting.\n")
-    md.append("## Never opened (present in condition, zero reads across replicates)\n")
+    md.append("## Auto-loaded, never explicitly opened\n")
+    md.append("From leak audit's auto_loaded_note: these files can affect context without an explicit read; "
+              "do not interpret them as unused. The annotation is not runtime proof of prompt loading.\n")
+    for c in order:
+        md.append(f"- {c}: {auto_loaded[c] or 'none'}")
+    md.append("\n## Never opened (excluding annotated auto-loaded files; zero explicit reads across replicates)\n")
     for c in order:
         md.append(f"- {c}: {never[c] or 'none'}")
     md.append("\n## Runs\n\n| task | cond | rep | judge | probe | total |\n|---|---|---:|---:|---:|---:|")
@@ -136,7 +144,8 @@ def main(argv=None) -> int:
     (out / "scorecard.md").write_text("\n".join(md) + "\n")
     dump({"winner": overall["winner"], "per_task": verdicts, "keep": keep_files, "delete": delete_files,
           "untested": untested, "judge_noise": judge_noise, "restore": restore,
-          "never_opened": never, "skills_never_opened": skills_never}, out / "verdict.json")
+          "never_opened": never, "skills_never_opened": skills_never,
+          "auto_loaded_never_opened": auto_loaded}, out / "verdict.json")
     print((out / "scorecard.md").read_text())
     return 0
 
