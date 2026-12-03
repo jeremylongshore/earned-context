@@ -17,7 +17,7 @@ The agent being tested and the judge are **not** subagents. Each runs as its own
 
 ## Model and effort
 
-Every subagent currently runs on **fable / medium**, marked `default-unmeasured` in `evals/agents/settings.json`. To replace a default with a measured winner:
+Every subagent is configured for **fable / medium**, marked `default-unmeasured` in `evals/agents/settings.json`. A Claude Code 2.1.335 smoke run confirmed the Fable model, but neither its JSON nor debug transcript exposed the inherited effort: **frontmatter effort remains unverified**. `tune_agents.py` passes `--effort` explicitly in the commands it controls and records that distinction. To replace a default with a measured winner:
 
 ```
 python skills/earned-context/scripts/tune_agents.py . claim-auditor --grid haiku:medium,sonnet:medium,fable:medium

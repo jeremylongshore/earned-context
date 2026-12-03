@@ -10,6 +10,9 @@ Cases: PLUGIN_ROOT/evals/agents/AGENT/cases/<case>/
   case.json  {"prompt": "...", "gate": "<shell cmd>"}   # gate prints "passed/total"
   fixture/   copied to a temp workdir; agent and gate both run there.
 Placeholders in prompt/gate: {workdir} {case} {scripts}.
+Frontmatter effort is configuration, not verified runtime evidence. The default
+measurement command passes --effort explicitly; JSON currently does not confirm
+that an effort value was inherited from agent frontmatter.
 """
 from __future__ import annotations
 
@@ -106,7 +109,10 @@ def main(argv=None) -> int:
     winner = next(c for c in grid if results[c]["pass_rate"] >= best - a.margin)  # grid is cheapest-first
     m, e = winner.split(":")
     out = a.root / "evals/agents" / a.agent / "results.json"
-    dump({"grid": results, "winner": winner, "margin": a.margin, "best": best}, out)
+    dump({"grid": results, "winner": winner, "margin": a.margin, "best": best,
+          "runtime_evidence": {"frontmatter_effort": "unverified",
+                               "explicit_effort_argument": "--effort {effort}" in a.cmd}}, out)
+    print("Frontmatter effort: unverified; default runner passes --effort explicitly.")
     print(f"winner {winner} (best {best:.2f}, margin {a.margin})")
     if not a.dry_run:
         sp = a.root / "evals/agents/settings.json"
