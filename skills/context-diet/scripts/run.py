@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from common import PreregError, dump, load_prereg
@@ -51,6 +52,10 @@ def parse_probe(proc) -> dict:
 def one_run(pr, task, cond, rep, cond_dir: Path, run_dir: Path, scratch: Path) -> None:
     work = scratch / secrets.token_hex(6)
     shutil.copytree(cond_dir, work)
+    if task.get("setup_patch"):
+        ap = sh(f"git apply --whitespace=nowarn {shlex.quote(str(Path(task['setup_patch']).resolve()))}", work)
+        if ap.returncode != 0:
+            raise RuntimeError(f"setup_patch failed for {task['id']}: {ap.stderr[:300]}")
     sh("git init -q -b main && git add -A && git commit -qm init", work, GIT_ENV)
     agent = pr["agent"]
     prompt = Path(task["prompt_file"]).read_text()
@@ -98,13 +103,24 @@ def main(argv=None) -> int:
             if (t["id"], c, r) not in done]
     random.SystemRandom().shuffle(plan)  # interleave conditions so drift/rate limits hit all equally
     scratch = Path(tempfile.mkdtemp(prefix="w"))
-    for i, (t, c, r) in enumerate(plan, 1):
+
+    def job(item):
+        i, (t, c, r) = item
         rd = runs / secrets.token_hex(4)
         rd.mkdir(parents=True)
         print(f"[{i}/{len(plan)}] run {rd.name}", flush=True)
-        one_run(pr, t, c, r, conds / c, rd, scratch)
+        try:
+            one_run(pr, t, c, r, conds / c, rd, scratch)
+        except Exception:
+            shutil.rmtree(rd, ignore_errors=True)  # no meta.json -> retried by --only-missing
+            raise
+
+    with ThreadPoolExecutor(max_workers=pr.get("agent", {}).get("parallel", 1)) as ex:
+        failures = [f.exception() for f in [ex.submit(job, it) for it in enumerate(plan, 1)] if f.exception()]
     shutil.rmtree(scratch, ignore_errors=True)
-    return 0
+    for e in failures:
+        print(f"run failed: {e}", file=sys.stderr)
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

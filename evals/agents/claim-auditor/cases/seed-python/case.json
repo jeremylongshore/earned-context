@@ -1,0 +1,4 @@
+{
+  "prompt": "Audit agent-facing text in {workdir}. First run: python {scripts}/inventory.py {workdir} --out {workdir}/../inventory.json . Then classify every claim and write verdicts to {workdir}/../verdicts.json, covering all files in the inventory.",
+  "gate": "python {scripts}/validate_claims.py {workdir}/../inventory.json {workdir}/../verdicts.json {workdir} --gold {case}/gold.json | tail -1 | sed 's/agreement //'"
+}

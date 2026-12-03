@@ -20,7 +20,7 @@ DEFAULT_GLOBS = [
     ".github/copilot-instructions.md", ".github/instructions/**",
     ".claude/**/*.md", "**/SKILL.md", "skills/**", ".agents/**",
     "docs/**/*.md", "ARCHITECTURE.md", "CONTRIBUTING.md", "**/adr/**/*.md", "**/specs/**/*.md",
-    "**/*.mdc",
+    "**/*.mdc", "agents/*.md", ".claude/agents/**", ".claude/commands/**",
 ]
 CODE_EXT = {".py", ".ts", ".tsx", ".js", ".jsx", ".go", ".rs", ".java", ".kt", ".rb", ".cs", ".php",
             ".swift", ".c", ".h", ".cpp", ".scala", ".sql", ".sh", ".toml", ".json", ".yaml", ".yml"}

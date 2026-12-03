@@ -1,0 +1,7 @@
+{
+  "_note": "Source of truth for subagent model/effort. tune_agents.py rewrites an entry once measured; tests/test_agents.py fails if agents/*.md frontmatter disagrees.",
+  "claim-auditor":   {"model": "fable", "effort": "medium", "source": "default-unmeasured"},
+  "enforcer":        {"model": "fable", "effort": "medium", "source": "default-unmeasured"},
+  "task-miner":      {"model": "fable", "effort": "medium", "source": "default-unmeasured"},
+  "failure-analyst": {"model": "fable", "effort": "medium", "source": "default-unmeasured"}
+}

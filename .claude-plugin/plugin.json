@@ -1,0 +1,5 @@
+{
+  "name": "context-diet",
+  "version": "0.2.0",
+  "description": "Audit agent-facing text, convert enforceable rules to checks, and prove what remains earns its context with a pre-registered blinded ablation."
+}

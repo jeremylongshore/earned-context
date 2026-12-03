@@ -15,6 +15,10 @@ def test_matches_globs():
     assert common.matches("docs/domain/x.md", ["docs/**"])
     assert common.matches("docs", ["docs/**"])
     assert not common.matches("src/docs.py", ["docs/**"])
+    # regression: dot-directories must match (lstrip("./") used to eat the dot)
+    assert common.matches(".cursor/rules/a.mdc", [".cursor/rules/**"])
+    assert common.matches("./.github/workflows/ci.yml", [".github/**"])
+    assert common.matches("docs/a.md", ["docs/**/*.md"])
 
 
 @pytest.mark.parametrize("scores,winner", [

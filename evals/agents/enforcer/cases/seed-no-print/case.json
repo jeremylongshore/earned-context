@@ -1,0 +1,4 @@
+{
+  "prompt": "Enforce this claim from {workdir}/AGENTS.md line 3: \"Never use `print(` in `src/`; use the logger.\" check_idea: a test or CI script that fails if src/ contains print(. Work in {workdir}. When proven, write {workdir}/../enforcer.json as {\"check\": \"<cmd>\", \"violation\": \"<abs path to patch>\"}.",
+  "gate": "bash {case}/gate.sh {workdir} {scripts}"
+}

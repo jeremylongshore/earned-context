@@ -16,7 +16,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from common import PreregError, apply_prune_rule, dump, load_prereg, matches, stat
+from common import PreregError, apply_prune_rule, coverage, dump, load_prereg, stat
 
 
 def main(argv=None) -> int:
@@ -54,6 +54,21 @@ def main(argv=None) -> int:
         rows.append((k["task"], k["condition"], k["replicate"], judge[bid]["score"], k["probe"]["frac"], total))
 
     order, rule = pr["order"], pr["prune_rule"]
+
+    # Judge noise: if re-grading the same blinded diff moves the total by ~margin, the rule is reading noise.
+    rep_path = Path(argv[2]).with_name(Path(argv[2]).stem + ".repeat.json")
+    judge_noise = None
+    if pr["scoring"].get("judge_repeat_frac", 0.2) > 0:
+        if not rep_path.exists():
+            print(f"missing judge repeat file {rep_path}; run judge.py to completion", file=sys.stderr)
+            return 1
+        rep = json.loads(rep_path.read_text())
+        diffs = [abs(rep[b]["score"] - judge[b]["score"]) * jw for b in rep if b in judge]
+        judge_noise = max(diffs) if diffs else 0.0
+        if judge_noise >= rule["margin"]:
+            print(f"judge noise {judge_noise:.2f} >= margin {rule['margin']}: raise probe_weight, tighten "
+                  "the rubric, or pre-register a larger margin in a new experiment", file=sys.stderr)
+            return 1
     verdicts = {t: apply_prune_rule(per[t], order, rule) for t in per}
     overall = verdicts["__all__"]
 
@@ -78,7 +93,8 @@ def main(argv=None) -> int:
     for s in overall["steps"]:
         md.append(f"- {s['larger']} vs {s['vs']}: delta {s['delta']:+.2f} -> "
                   + ("earns its context" if s["earns_context"] else "does NOT earn its context"))
-    md.append(f"\n**Winner: {overall['winner']}.** Delete text present only in: {overall['drop'] or 'nothing'}.\n")
+    md.append(f"\n**Winner: {overall['winner']}.** Conditions that did not earn their context: {overall['drop'] or 'none'}.\n")
+    md.append(f"Judge noise (max re-grade delta, weighted): {judge_noise if judge_noise is not None else 'not measured'}\n")
     disagree = {t: v["winner"] for t, v in verdicts.items() if t != "__all__" and v["winner"] != overall["winner"]}
     if disagree:
         md.append(f"Per-task winners disagree with overall: {disagree} — inspect before deleting.\n")
@@ -89,10 +105,17 @@ def main(argv=None) -> int:
     for t, c, r, j, p, tot in sorted(rows):
         md.append(f"| {t} | {c} | {r} | {j:.1f} | {p:.2f} | {tot:.2f} |")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "scorecard.md").write_text("\n".join(md) + "\n")
     keep_files = manifest["conditions"][overall["winner"]]["text_files"]
-    delete_files = sorted(set(manifest["conditions"][order[-1]]["text_files"]) - set(keep_files))
+    losers = sorted(set(manifest["conditions"][order[-1]]["text_files"]) - set(keep_files))
+    covered, untested = coverage(losers, pr["tasks"])
+    delete_files = covered
+    md.append("\n## Delete (tested by a task and did not earn its context)\n")
+    md += [f"- {f}" for f in delete_files] or ["- none"]
+    md.append("\n## Untested (no task exercises it: NOT deleted; add a task or decide by hand)\n")
+    md += [f"- {f}" for f in untested] or ["- none"]
+    (out / "scorecard.md").write_text("\n".join(md) + "\n")
     dump({"winner": overall["winner"], "per_task": verdicts, "keep": keep_files, "delete": delete_files,
+          "untested": untested, "judge_noise": judge_noise,
           "never_opened": never, "skills_never_opened": skills_never}, out / "verdict.json")
     print((out / "scorecard.md").read_text())
     return 0

@@ -12,6 +12,7 @@ Use a different model than the agent under test.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -88,6 +89,27 @@ def main(argv=None) -> int:
             return 1
         dump(results, out)  # checkpoint after each item
         print(f"{d.name}: {results[d.name]['score']}")
+    # Re-grade a deterministic subset to measure judge noise (score.py compares it to the margin).
+    frac = pr["scoring"].get("judge_repeat_frac", 0.2)
+    ids = sorted(results, key=lambda b: hashlib.sha256(b.encode()).hexdigest())
+    n = max(1, round(frac * len(ids))) if frac > 0 and ids else 0
+    rep_path = out.with_name(out.stem + ".repeat.json")
+    repeat = json.loads(rep_path.read_text()) if rep_path.exists() else {}
+    for bid in ids[:n]:
+        if bid in repeat:
+            continue
+        d = blinded / bid
+        build = (d / "build.log").read_text()[-4000:] if (d / "build.log").exists() else "(none)"
+        prompt = PROMPT.format(task=(d / "task.md").read_text(), rubric=rubric, scale=scale,
+                               diff=(d / "diff.patch").read_text()[:60000] or "(empty diff)", build=build)
+        proc = subprocess.run(pr["judge"]["cmd"], shell=True, input=prompt, capture_output=True, text=True,
+                              timeout=pr["judge"].get("timeout_s", 600))
+        try:
+            repeat[bid] = parse_score(proc.stdout, scale)
+        except ValueError as e:
+            print(f"judge repeat failed on {bid}: {e}", file=sys.stderr)
+            return 1
+        dump(repeat, rep_path)
     return 0
 
 

@@ -1,29 +1,77 @@
 {
-  "text_under_test": ["AGENTS.md", "CLAUDE.md", "docs/**", ".cursor/rules/**", ".claude/skills/**", "skills/**"],
+  "text_under_test": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "docs/**",
+    ".cursor/rules/**",
+    ".claude/skills/**",
+    "skills/**"
+  ],
   "conditions": {
-    "A": {"keep": ["**"]},
-    "B": {"keep": ["CLAUDE.md", "docs/domain/**"]},
-    "C": {"keep": ["CLAUDE.md"]}
+    "A": {
+      "keep": [
+        "**"
+      ]
+    },
+    "B": {
+      "keep": [
+        "CLAUDE.md",
+        "docs/domain/**"
+      ]
+    },
+    "C": {
+      "keep": [
+        "CLAUDE.md"
+      ]
+    }
   },
-  "order": ["C", "B", "A"],
+  "order": [
+    "C",
+    "B",
+    "A"
+  ],
   "tasks": [
     {
       "id": "t1",
       "prompt_file": "ablation/tasks/t1.md",
       "build_cmd": "npm ci && npm run build",
       "probe_cmd": "bash \"$PROBE_DIR/run.sh\"",
-      "probe_dir": "../ablation-probes/t1"
+      "probe_dir": "../ablation-probes/t1",
+      "setup_patch": "ablation/tasks/t1.patch",
+      "exercises": [
+        "docs/domain/**",
+        "AGENTS.md"
+      ]
     }
   ],
   "replicates": 3,
   "agent": {
-    "cmd": "claude -p --model {model} --output-format stream-json --verbose --permission-mode bypassPermissions",
+    "cmd": "claude -p --model {model} --setting-sources project --strict-mcp-config --output-format stream-json --verbose --permission-mode bypassPermissions",
     "model": "claude-opus-5-5",
-    "env": {"CLAUDE_CONFIG_DIR": "/tmp/ablation-claude-config"},
-    "timeout_s": 1800
+    "env": {
+      "CLAUDE_CONFIG_DIR": "/tmp/ablation-claude-config"
+    },
+    "timeout_s": 1800,
+    "parallel": 3
   },
-  "judge": {"cmd": "claude -p --model claude-sonnet-5-5 --output-format text", "timeout_s": 600},
-  "scoring": {"rubric_file": "ablation/rubric.md", "scale": 10, "judge_weight": 0.5, "probe_weight": 0.5},
-  "prune_rule": {"statistic": "median", "margin": 2.0},
-  "allow_leaks": {}
+  "judge": {
+    "cmd": "claude -p --model claude-sonnet-5-5 --setting-sources project --strict-mcp-config --output-format text",
+    "model": "claude-sonnet-5-5",
+    "timeout_s": 600
+  },
+  "scoring": {
+    "rubric_file": "ablation/rubric.md",
+    "scale": 10,
+    "judge_weight": 0.5,
+    "probe_weight": 0.5,
+    "judge_repeat_frac": 0.2
+  },
+  "prune_rule": {
+    "statistic": "median",
+    "margin": 2.0
+  },
+  "allow_leaks": {},
+  "budget": {
+    "max_agent_runs": 24
+  }
 }

@@ -4,6 +4,7 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import re
 import statistics
 from pathlib import Path
 
@@ -19,7 +20,9 @@ def sha256_file(path: Path) -> str:
 
 
 def matches(path: str, patterns: list[str]) -> bool:
-    path = path.lstrip("./")
+    while path.startswith("./"):
+        path = path[2:]
+    path = path.lstrip("/")
     for pat in patterns:
         # `**/` also matches zero directories (docs/**/*.md matches docs/a.md; **/X matches X)
         if fnmatch.fnmatchcase(path, pat) or ("**/" in pat and fnmatch.fnmatchcase(path, pat.replace("**/", ""))):
@@ -42,6 +45,19 @@ def load_prereg(path: Path, require_lock: bool = True) -> dict:
     rule = data["prune_rule"]
     if rule.get("statistic") not in {"median", "mean", "min"} or "margin" not in rule:
         raise PreregError("prune_rule needs statistic in {median,mean,min} and margin")
+    am, jm = data.get("agent", {}).get("model"), data.get("judge", {}).get("model")
+    if data.get("judge") and not jm:
+        raise PreregError("judge.model must be set (and differ from agent.model)")
+    if am and jm and am == jm:
+        raise PreregError(f"judge.model must differ from agent.model (both {am})")
+    for t in data["tasks"]:
+        sp = t.get("setup_patch")
+        if sp and Path(sp).exists():
+            touched = [p for p in re.findall(r"^\+\+\+ b/(\S+)|^--- a/(\S+)", Path(sp).read_text(errors="ignore"), re.M)
+                       for p in p if p]
+            bad = [p for p in touched if matches(p, data["text_under_test"])]
+            if bad:
+                raise PreregError(f"task {t['id']} setup_patch touches text under test: {bad}")
     if require_lock:
         lock = path.with_suffix(path.suffix + ".lock")
         if not lock.exists():
@@ -76,3 +92,11 @@ def apply_prune_rule(scores: dict[str, list[float]], order: list[str], rule: dic
 def dump(obj, path: Path) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n")
+
+
+def coverage(text_files: list[str], tasks: list[dict]) -> tuple[list[str], list[str]]:
+    """Split text files into (covered, untested) by each task's `exercises` globs.
+    Untested text was never given a chance to help, so the prune rule can't delete it."""
+    globs = [g for t in tasks for g in t.get("exercises", [])]
+    covered = [f for f in text_files if matches(f, globs)]
+    return covered, [f for f in text_files if f not in covered]

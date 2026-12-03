@@ -50,7 +50,9 @@ def touched_paths(name: str, inp: dict) -> list[str]:
 def norm(p: str, workdir: str) -> str:
     if workdir and p.startswith(workdir):
         p = p[len(workdir):]
-    return p.lstrip("./")
+    while p.startswith("./"):
+        p = p[2:]
+    return p.lstrip("/")
 
 
 def audit_run(run_dir: Path, tut: list[str], probe_dirs: list[str]) -> dict:
