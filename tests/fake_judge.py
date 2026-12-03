@@ -1,0 +1,6 @@
+import json
+import sys
+
+p = sys.stdin.read()
+assert "AGENTS.md" not in p.split("## Diff", 1)[1], "text-under-test leaked into judge prompt"
+print("thinking... " + json.dumps({"score": 9 if "immutable-copy" in p else 5, "rationale": "x"}))
