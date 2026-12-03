@@ -63,7 +63,10 @@ def main(argv=None) -> int:
     except PreregError as e:
         print(f"PREREG ERROR: {e}", file=sys.stderr)
         return 1
-    runs, out, key_path = Path(argv[1]), Path(argv[2]), Path(argv[3])
+    return prepare(pr, Path(argv[1]), Path(argv[2]), Path(argv[3]))
+
+
+def prepare(pr: dict, runs: Path, out: Path, key_path: Path) -> int:
     if key_path.resolve().is_relative_to(out.resolve()):
         print("KEY must live outside the blinded dir", file=sys.stderr)
         return 1

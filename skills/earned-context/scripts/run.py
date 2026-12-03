@@ -119,8 +119,11 @@ def main(argv=None) -> int:
     except PreregError as e:
         print(f"PREREG ERROR: {e}", file=sys.stderr)
         return 1
-    conds, runs = Path(argv[1]), Path(argv[2])
-    only_missing = "--only-missing" in argv
+    return execute(pr, Path(argv[1]), Path(argv[2]), "--only-missing" in argv)
+
+
+def execute(pr: dict, conds: Path, runs: Path, only_missing: bool = False) -> int:
+    """Run a loaded plan; production CLI always verifies its lock first."""
     done = set()
     if only_missing and runs.exists():
         for m in runs.glob("*/meta.json"):

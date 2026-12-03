@@ -92,6 +92,10 @@ def main(argv=None) -> int:
         return 1
     runs = Path(argv[1])
     out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else runs.parent / "leak_audit.json"
+    return review(pr, runs, out)
+
+
+def review(pr: dict, runs: Path, out: Path) -> int:
     tut = pr["text_under_test"]
     probe_dirs = [str(Path(t["probe_dir"]).resolve()) for t in pr["tasks"] if t.get("probe_dir")]
     results = [audit_run(m.parent, tut, probe_dirs) for m in sorted(runs.glob("*/meta.json"))]

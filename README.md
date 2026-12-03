@@ -35,6 +35,7 @@ This runs the agent's seed cases (`evals/agents/<agent>/cases/`) through its gat
 | `mine_tasks.py` | candidate tasks from git history; writes setup patches that never touch agent-facing text |
 | `calibrate_probes.py` | probes pass on BASE (the solution) and fail on BASE + setup patch |
 | `prereg.py` | hash-locks the plan; checks judge ≠ agent model, and that setup patches don't touch the text under test |
+| `pilot.py` | runs one condition on a dedicated non-evaluation task before lock; reports shared run scores, spread and judge noise without pruning |
 | `conditions.py` | builds A/B/C snapshots with no git history; fails if they differ outside the text under test, or if sizes don't strictly increase |
 | `run.py` | fresh random workdirs, shuffled order, parallel runs, hidden probes |
 | `leak_audit.py` | finds which files were actually opened; flags reads outside the workdir, probe access, git-history access, and context that differs between runs |
@@ -57,6 +58,12 @@ Or try it from a local clone without installing: `claude --plugin-dir /path/to/e
 Then ask: "run earned-context on this repo".
 
 ## Run phase 3 in CI
+
+Before locking, measure a dedicated non-evaluation task with
+`python skills/earned-context/scripts/pilot.py PILOT_PREREG REPO BASE B --reps 3`.
+It refuses locked plans and never changes the margin. The reported suggestion is
+`max(run spread, weighted judge noise)`; choose the final margin at or above that
+bound and **strictly greater than judge noise**, as the scoring gate requires.
 
 `.github/workflows/ablate.yml` (manual trigger) needs an `ANTHROPIC_API_KEY` repository secret. It uploads only `report/`.
 

@@ -65,7 +65,11 @@ def main(argv=None) -> int:
     except PreregError as e:
         print(f"PREREG ERROR: {e}", file=sys.stderr)
         return 1
-    blinded, out = Path(argv[1]), Path(argv[2])
+    return grade(pr, Path(argv[1]), Path(argv[2]))
+
+
+def grade(pr: dict, blinded: Path, out: Path) -> int:
+    """Grade loaded-plan runs; production CLI still requires the original lock."""
     scale = pr["scoring"].get("scale", 10)
     rubric = Path(pr["scoring"]["rubric_file"]).read_text()
     results = json.loads(out.read_text()) if out.exists() else {}

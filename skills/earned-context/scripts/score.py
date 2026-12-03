@@ -19,6 +19,17 @@ from pathlib import Path
 from common import PreregError, apply_prune_rule, coverage, dump, load_prereg, stat
 
 
+def run_score(sc: dict, judge_score: float, probe_fraction: float) -> float:
+    scale = sc.get("scale", 10)
+    return scale * (sc.get("judge_weight", 0.5) * judge_score / scale
+                    + sc.get("probe_weight", 0.5) * probe_fraction)
+
+
+def weighted_judge_noise(sc: dict, grades: dict, repeat: dict) -> float:
+    return max((abs(row["score"] - grades[bid]["score"]) * sc.get("judge_weight", 0.5)
+                for bid, row in repeat.items() if bid in grades), default=0.0)
+
+
 def main(argv=None) -> int:
     argv = argv if argv is not None else sys.argv[1:]
     if len(argv) != 6:
@@ -32,7 +43,7 @@ def main(argv=None) -> int:
     key, judge, leaks, manifest = (json.loads(Path(p).read_text()) for p in argv[1:5])
     out = Path(argv[5])
     sc = pr["scoring"]
-    scale, jw, pw = sc.get("scale", 10), sc.get("judge_weight", 0.5), sc.get("probe_weight", 0.5)
+    scale = sc.get("scale", 10)
 
     missing = [b for b in key if b not in judge]
     if missing:
@@ -48,7 +59,7 @@ def main(argv=None) -> int:
     per = defaultdict(lambda: defaultdict(list))  # task -> cond -> [score]
     rows = []
     for bid, k in key.items():
-        total = scale * (jw * judge[bid]["score"] / scale + pw * k["probe"]["frac"])
+        total = run_score(sc, judge[bid]["score"], k["probe"]["frac"])
         per[k["task"]][k["condition"]].append(total)
         per["__all__"][k["condition"]].append(total)
         rows.append((k["task"], k["condition"], k["replicate"], judge[bid]["score"], k["probe"]["frac"], total))
@@ -63,8 +74,7 @@ def main(argv=None) -> int:
             print(f"missing judge repeat file {rep_path}; run judge.py to completion", file=sys.stderr)
             return 1
         rep = json.loads(rep_path.read_text())
-        diffs = [abs(rep[b]["score"] - judge[b]["score"]) * jw for b in rep if b in judge]
-        judge_noise = max(diffs) if diffs else 0.0
+        judge_noise = weighted_judge_noise(sc, judge, rep)
         if judge_noise >= rule["margin"]:
             print(f"judge noise {judge_noise:.2f} >= margin {rule['margin']}: raise probe_weight, tighten "
                   "the rubric, or pre-register a larger margin in a new experiment", file=sys.stderr)
