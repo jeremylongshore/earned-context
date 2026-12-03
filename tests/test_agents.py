@@ -1,6 +1,7 @@
 """Agent config is tested code: frontmatter must match evals/agents/settings.json."""
 import json
 import re
+import struct
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,16 @@ import pytest
 ROOT = Path(__file__).parents[1]
 SETTINGS = json.loads((ROOT / "evals/agents/settings.json").read_text())
 AGENTS = sorted((ROOT / "agents").glob("*.md"))
+
+
+def test_plugin_listing_has_supported_icon_and_description():
+    raw = (ROOT / '.claude-plugin/icon.png').read_bytes()
+    assert raw[:8] == b'\x89PNG\r\n\x1a\n'
+    width, height = struct.unpack('>II', raw[16:24])
+    assert width == height and 512 <= width <= 2048
+    assert len(raw) < 2_000_000
+    catalog = json.loads((ROOT / '.claude-plugin/marketplace.json').read_text())
+    assert catalog['metadata']['description'].strip()
 
 
 def frontmatter(p):

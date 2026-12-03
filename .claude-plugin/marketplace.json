@@ -1,5 +1,6 @@
 {
   "name": "earned-context",
+  "metadata": {"description": "Measure which agent instructions earn their context through executable checks and blinded ablation."},
   "owner": {"name": "Jeremy Longshore", "url": "https://github.com/jeremylongshore"},
   "plugins": [
     {
