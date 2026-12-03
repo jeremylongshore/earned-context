@@ -31,7 +31,7 @@ def test_frontmatter_matches_settings(path):
 
 @pytest.mark.parametrize("path", AGENTS, ids=lambda p: p.stem)
 def test_agent_references_existing_scripts(path):
-    scripts = ROOT / "skills/context-diet/scripts"
+    scripts = ROOT / "skills/earned-context/scripts"
     for name in re.findall(r"scripts/(\w+\.py)", path.read_text()):
         assert (scripts / name).exists(), f"{path.name} references missing {name}"
 

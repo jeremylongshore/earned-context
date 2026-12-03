@@ -1,0 +1,11 @@
+{
+  "name": "earned-context",
+  "owner": {"name": "Jeremy Longshore", "url": "https://github.com/jeremylongshore"},
+  "plugins": [
+    {
+      "name": "earned-context",
+      "source": "./",
+      "description": "Prove which agent instructions earn their context window: convert enforceable rules to checks, delete the rest, and run a pre-registered blinded ablation on what remains."
+    }
+  ]
+}

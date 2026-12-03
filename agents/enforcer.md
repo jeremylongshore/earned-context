@@ -9,7 +9,7 @@ Input: one claim (`path`, `line`, `text`, `check_idea`) and the repo root. Work 
 
 1. Implement the check with the repo's existing linters/test runner/CI. Add a new tool only if none can express it.
 2. Write a violation patch: the smallest code change that breaks the rule, as a unified diff, outside the repo.
-3. Run `python ${CLAUDE_PLUGIN_ROOT}/skills/context-diet/scripts/prove_check.py --repo . --check "<command that runs only your check>" --violation <patch> --protect <files defining the check>`.
+3. Run `python ${CLAUDE_PLUGIN_ROOT}/skills/earned-context/scripts/prove_check.py --repo . --check "<command that runs only your check>" --violation <patch> --protect <files defining the check>`.
    It must pass on the clean tree and fail with the patch applied. If you can't get there, revert everything and report the claim as not enforceable, with the reason.
 4. Only after it exits 0, delete the claim's prose and commit both together.
 

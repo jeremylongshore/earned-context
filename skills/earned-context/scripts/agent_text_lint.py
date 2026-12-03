@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CI lint that keeps agent-facing text from growing back.
 
-Checks (config: REPO/.context-diet.json):
+Checks (config: REPO/.earned-context.json):
   budget     per-file and total byte caps for agent-facing text
   dangling   backticked repo paths that no longer exist (stale docs)
   enforceable  modal rules ("never X", "always use Y") that look mechanically
@@ -9,7 +9,7 @@ Checks (config: REPO/.context-diet.json):
                `<!-- judgment -->` if it is genuinely a judgment call.
 
 usage: agent_text_lint.py REPO
-.context-diet.json example:
+.earned-context.json example:
   {"budgets": {"AGENTS.md": 1500, "CLAUDE.md": 1500, "__total__": 6000},
    "globs": ["AGENTS.md", "CLAUDE.md", "**/SKILL.md", ".cursor/rules/**"],
    "enforceable": "error"}          # or "warn" / "off"
@@ -33,7 +33,7 @@ def main(argv=None) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     repo = Path(argv[0])
-    cfg_path = repo / ".context-diet.json"
+    cfg_path = repo / ".earned-context.json"
     cfg = json.loads(cfg_path.read_text()) if cfg_path.exists() else {}
     budgets = cfg.get("budgets", {})
     mode = cfg.get("enforceable", "warn")

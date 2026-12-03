@@ -10,4 +10,4 @@ jobs:
       - run: pip install pytest
       - run: pytest -q tests
       - name: agent-text budget (dogfood)
-        run: python skills/context-diet/scripts/agent_text_lint.py .
+        run: python skills/earned-context/scripts/agent_text_lint.py .

@@ -21,7 +21,7 @@ jobs:
       - name: run ablation
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python skills/context-diet/scripts/ablate.py "${{ inputs.prereg }}" . "${{ inputs.base }}" "$RUNNER_TEMP/ablation"
+        run: python skills/earned-context/scripts/ablate.py "${{ inputs.prereg }}" . "${{ inputs.base }}" "$RUNNER_TEMP/ablation"
       - if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "skills" / "context-diet" / "scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "skills" / "earned-context" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 

@@ -1,9 +1,9 @@
 ---
-name: context-diet
-description: Audit agent-facing text (AGENTS.md, CLAUDE.md, skills, cursor rules, architecture/spec docs), convert mechanically checkable rules into lints/tests/types, delete prose that restates code, then run a pre-registered, blinded A/B/C ablation to prove which remaining text earns its context window. Use when asked to prune, audit, slim down, or measure the value of agent instructions, rules, or skills.
+name: earned-context
+description: Audit agent-facing text (AGENTS.md, CLAUDE.md, skills, cursor rules, architecture/spec docs), turn every mechanically checkable rule into a lint, type or test, delete prose that restates code, then prove with a pre-registered, blinded ablation which remaining instructions earn their context window. Use when asked to prune, audit, slim down, or measure agent instructions, rules, or skills.
 ---
 
-# Context diet
+# Earned context
 
 Text an agent reads must beat code that enforces the same thing. Default verdict for any instruction is **delete**; it survives only by being an irreducible judgment call *and* winning the ablation.
 
@@ -25,7 +25,7 @@ Scripts live in `scripts/` (run with no args for usage). Subagents come from thi
 1. Each `enforceable` claim goes to an `enforcer`. Merge its worktree only if `prove_check.py` passed; claims it reports as not enforceable become `judgment`.
 2. Delete all `restates` claims.
 3. Rewrite the remaining judgment claims tersely in the root file.
-4. Install the regrowth guard: `agent_text_lint.py` in CI with `.context-diet.json` budgets set to current size.
+4. Install the regrowth guard: `agent_text_lint.py` in CI with `.earned-context.json` budgets set to current size.
 5. Commit. This is **BASE** for phase 3.
 
 ## 3. Blinded ablation

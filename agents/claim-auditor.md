@@ -1,6 +1,6 @@
 ---
 name: claim-auditor
-description: Confirms or overrides context-diet inventory hints for a batch of agent-facing text claims by checking them against the code. Read-only.
+description: Confirms or overrides earned-context inventory hints for a batch of agent-facing text claims by checking them against the code. Read-only.
 tools: Read, Grep, Glob, Bash
 model: fable
 effort: medium
@@ -15,4 +15,4 @@ For every claim in those files, decide its verdict:
 A claim that is false against current code is `restates` with evidence of what the code does instead.
 
 Write a JSON list of `{"path","line","verdict","evidence"|"check_idea"|"why"}` to the output path you were given, then run
-`python ${CLAUDE_PLUGIN_ROOT}/skills/context-diet/scripts/validate_claims.py INVENTORY OUTPUT REPO --files <your files>` and fix every error it reports. You are done only when it exits 0.
+`python ${CLAUDE_PLUGIN_ROOT}/skills/earned-context/scripts/validate_claims.py INVENTORY OUTPUT REPO --files <your files>` and fix every error it reports. You are done only when it exits 0.

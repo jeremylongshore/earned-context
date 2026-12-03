@@ -1,2 +1,0 @@
-{"globs": ["agents/*.md", "skills/**/SKILL.md", "skills/**/templates/*.md"],
- "budgets": {"skills/context-diet/SKILL.md": 4500, "__total__": 9300}, "enforceable": "warn"}

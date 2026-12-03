@@ -66,7 +66,7 @@ def test_mine_tasks_list_and_emit(repo, tmp_path):
 
 
 def test_setup_patch_touching_text_is_rejected(tmp_path):
-    pr = json.loads((ROOT / "skills/context-diet/templates/prereg.example.json").read_text())
+    pr = json.loads((ROOT / "skills/earned-context/templates/prereg.example.json").read_text())
     patch = tmp_path / "t.patch"
     patch.write_text("--- a/AGENTS.md\n+++ b/AGENTS.md\n@@ -1 +1 @@\n-a\n+b\n")
     pr["tasks"][0]["setup_patch"] = str(patch)
@@ -79,7 +79,7 @@ def test_setup_patch_touching_text_is_rejected(tmp_path):
 
 
 def test_judge_must_differ_from_agent(tmp_path):
-    pr = json.loads((ROOT / "skills/context-diet/templates/prereg.example.json").read_text())
+    pr = json.loads((ROOT / "skills/earned-context/templates/prereg.example.json").read_text())
     pr["judge"]["model"] = pr["agent"]["model"]
     (tmp_path / "p.json").write_text(json.dumps(pr))
     try:

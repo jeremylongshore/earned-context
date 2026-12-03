@@ -53,7 +53,7 @@ def run_case(root: Path, agent: str, case: Path, model: str, effort: str, cmd_t:
         shutil.copytree(case / "fixture", work) if (case / "fixture").exists() else work.mkdir()
         sh("git init -q -b main && git add -A && git -c user.name=x -c user.email=x@x commit -qm init", work)
         fill = {"workdir": str(work), "case": str(case.resolve()),
-                "scripts": str((root / "skills/context-diet/scripts").resolve())}
+                "scripts": str((root / "skills/earned-context/scripts").resolve())}
         t0 = time.time()
         res = sh(cmd_t.format(root=root, agent=agent, model=model, effort=effort), work,
                  stdin=fill_in(spec["prompt"], fill), timeout=3600)

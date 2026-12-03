@@ -49,7 +49,7 @@ def test_inventory(repo, tmp_path):
 
 
 def write_prereg(tmp_path, **over):
-    pr = json.loads((common.Path(__file__).parents[1] / "skills/context-diet/templates/prereg.example.json").read_text())
+    pr = json.loads((common.Path(__file__).parents[1] / "skills/earned-context/templates/prereg.example.json").read_text())
     pr.update(over)
     p = tmp_path / "prereg.json"
     p.write_text(json.dumps(pr))
@@ -111,9 +111,9 @@ def test_leak_audit_tool_parsing(tmp_path):
 
 
 def test_agent_text_lint(repo):
-    (repo / ".context-diet.json").write_text(json.dumps({"budgets": {"CLAUDE.md": 5}, "enforceable": "error"}))
+    (repo / ".earned-context.json").write_text(json.dumps({"budgets": {"CLAUDE.md": 5}, "enforceable": "error"}))
     assert agent_text_lint.main([str(repo)]) == 1
-    (repo / ".context-diet.json").write_text(json.dumps({"budgets": {}, "enforceable": "off"}))
+    (repo / ".earned-context.json").write_text(json.dumps({"budgets": {}, "enforceable": "off"}))
     (repo / "CLAUDE.md").write_text("Outputs go to `out/report.md`; print `passed/total`; see `verdict.json`.\n")
     # still fails: docs/arch.md references src/missing.py (generated/prose tokens above are fine)
     assert agent_text_lint.main([str(repo)]) == 1

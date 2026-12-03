@@ -134,7 +134,7 @@ def test_ablate_enforces_budget(repo, tmp_path):
 
 def test_plan_change_after_lock_blocks_scoring(repo, tmp_path):
     p = tmp_path / "prereg.json"
-    p.write_text((Path(__file__).parents[1] / "skills/context-diet/templates/prereg.example.json").read_text())
+    p.write_text((Path(__file__).parents[1] / "skills/earned-context/templates/prereg.example.json").read_text())
     assert prereg.main(["lock", str(p)]) == 0
     p.write_text(p.read_text().replace('"median"', '"mean"'))
     assert conditions.main([str(p), str(repo), "HEAD", str(tmp_path / "c")]) == 1

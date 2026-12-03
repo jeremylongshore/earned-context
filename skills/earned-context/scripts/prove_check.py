@@ -21,7 +21,7 @@ from common import matches
 # A violation must change code, never the machinery that defines or runs the check.
 DEFAULT_PROTECT = [".github/**", ".gitlab-ci.yml", ".pre-commit-config.yaml", ".eslintrc*", "eslint.config.*",
                    "ruff.toml", ".ruff.toml", "pyproject.toml", "setup.cfg", "tox.ini", "package.json",
-                   "tsconfig*.json", "Makefile", ".golangci.*", "clippy.toml", ".context-diet.json"]
+                   "tsconfig*.json", "Makefile", ".golangci.*", "clippy.toml", ".earned-context.json"]
 
 
 def patch_paths(patch: str) -> list[str]:

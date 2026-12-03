@@ -1,4 +1,6 @@
-# context-diet
+# earned-context
+
+> Every instruction you give an agent costs context. This proves which ones pay for it.
 
 A Claude Code plugin with one skill, four subagents, and a deterministic orchestrator. It audits agent-facing text (AGENTS.md, CLAUDE.md, skills, cursor rules, design docs), turns enforceable rules into checks, and runs a pre-registered, blinded ablation to show which of the remaining text earns its place in the context window.
 
@@ -18,7 +20,7 @@ The agent being tested and the judge are **not** subagents. Each runs as its own
 Every subagent currently runs on **fable / medium**, marked `default-unmeasured` in `evals/agents/settings.json`. To replace a default with a measured winner:
 
 ```
-python skills/context-diet/scripts/tune_agents.py . claim-auditor --grid haiku:medium,sonnet:medium,fable:medium
+python skills/earned-context/scripts/tune_agents.py . claim-auditor --grid haiku:medium,sonnet:medium,fable:medium
 ```
 
 This runs the agent's seed cases (`evals/agents/<agent>/cases/`) through its gate script, picks the cheapest setting within the margin of the best, and rewrites both `settings.json` and the agent's frontmatter. `tests/test_agents.py` fails CI if the two disagree.
@@ -47,11 +49,12 @@ This runs the agent's seed cases (`evals/agents/<agent>/cases/`) through its gat
 ## Install
 
 ```
-claude --plugin-dir /path/to/context-diet     # try it
-# or add this repo to a plugin marketplace and install it there
+/plugin install earned-context --marketplace jeremylongshore/earned-context
 ```
 
-Then ask: "run context-diet on this repo".
+Or try it from a local clone without installing: `claude --plugin-dir /path/to/earned-context`.
+
+Then ask: "run earned-context on this repo".
 
 ## Run phase 3 in CI
 
@@ -59,4 +62,19 @@ Then ask: "run context-diet on this repo".
 
 ## Test
 
-`pytest -q tests` runs 35 tests, including the full pipeline through `ablate.py` with a deterministic fake agent and judge, tamper detection, and the budget cap.
+`pytest -q tests` runs 37 tests, including the full pipeline through `ablate.py` with a deterministic fake agent and judge, tamper detection, the budget cap, and the A0 pre-prune condition.
+
+## Live results so far
+
+The subagents' defaults (Fable, medium effort) were run against the seed cases through their real check scripts:
+
+| Agent | Runs | Score | Time / cost per run |
+|---|---|---|---|
+| claim-auditor | 3 | 100% agreement with the gold labels | ~14 s, ~$0.11 |
+| enforcer | 2 | 2/2: check proven by `prove_check.py`, then the prose deleted | ~20 s, ~$0.18 |
+
+The seed sets are tiny (4 claims, 1 rule), so they show the agents work, not that Fable/medium is the cheapest setting that holds up. Grow `evals/agents/*/cases/` before running `tune_agents.py` for real.
+
+## Credits
+
+Based on a prompt by Lauren (SpaceX). It set out the core method: replace agent-facing prose with executable checks, then run a pre-registered, blinded A/B/C ablation to prove what text earns its context window. This repo turns that prompt into a skill, subagents and scripts.
