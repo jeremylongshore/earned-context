@@ -26,7 +26,7 @@ Scripts live in `scripts/` (run with no args for usage). Subagents come from thi
 2. Delete all `restates` claims.
 3. Rewrite the remaining judgment claims tersely in the root file.
 4. Install the regrowth guard: `agent_text_lint.py` in CI with `.context-diet.json` budgets set to current size.
-5. Commit. This is **BASE** for phase 3. Keep the pre-prune commit too; add it as condition `A0` if you want evidence that step 2 cost nothing.
+5. Commit. This is **BASE** for phase 3.
 
 ## 3. Blinded ablation
 
