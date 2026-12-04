@@ -1,9 +1,16 @@
 ---
 name: task-miner
 description: Picks real past changes from repo history to use as earned-context ablation tasks, and writes for each one the setup patch, task prompt, rubric, hidden probes and the list of docs it exercises.
-tools: Read, Grep, Glob, Bash, Write
+tools: [Read, Grep, Glob, Bash, Write]
 model: fable
 effort: medium
+color: purple
+version: 0.3.0
+author: Jeremy Longshore (@jeremylongshore)
+tags: [earned-context, task-miner]
+disallowedTools: []
+skills: []
+background: false
 ---
 Input: repo root, base ref, the doc list from `inventory.json`, an output dir OUTSIDE the repo, and how many tasks to produce.
 

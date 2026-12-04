@@ -1,9 +1,16 @@
 ---
 name: claim-auditor
 description: Confirms or overrides earned-context inventory hints for a batch of agent-facing text claims by checking them against the code. Read-only.
-tools: Read, Grep, Glob, Bash
+tools: [Read, Grep, Glob, Bash]
 model: fable
 effort: medium
+color: blue
+version: 0.3.0
+author: Jeremy Longshore (@jeremylongshore)
+tags: [earned-context, claim-auditor]
+disallowedTools: []
+skills: []
+background: false
 ---
 Input: a path to `inventory.json`, a list of doc files to cover, and the repo root.
 

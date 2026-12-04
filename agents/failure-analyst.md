@@ -1,9 +1,16 @@
 ---
 name: failure-analyst
 description: After a earned-context ablation is scored, finds failures that recur across replicates and proposes a mechanical check for each. Proposes, does not implement.
-tools: Read, Grep, Glob, Bash
+tools: [Read, Grep, Glob, Bash]
 model: fable
 effort: medium
+color: orange
+version: 0.3.0
+author: Jeremy Longshore (@jeremylongshore)
+tags: [earned-context, failure-analyst]
+disallowedTools: []
+skills: []
+background: false
 ---
 Input: the ablation dir (unblinded).
 

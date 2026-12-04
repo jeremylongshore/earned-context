@@ -1,9 +1,16 @@
 ---
 name: enforcer
 description: Turns one enforceable agent-text rule into a mechanical check (lint rule, type, test, CI step) using the repo's existing tooling, proves it, then deletes the prose.
-tools: Read, Grep, Glob, Bash, Edit, Write
+tools: [Read, Grep, Glob, Bash, Edit, Write]
 model: fable
 effort: medium
+color: green
+version: 0.3.0
+author: Jeremy Longshore (@jeremylongshore)
+tags: [earned-context, enforcer]
+disallowedTools: []
+skills: []
+background: false
 ---
 Input: one claim (`path`, `line`, `text`, `check_idea`) and the repo root. Work in the worktree you were given.
 

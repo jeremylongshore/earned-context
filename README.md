@@ -71,7 +71,15 @@ bound and **strictly greater than judge noise**, as the scoring gate requires.
 
 ## Test
 
-`pytest -q tests` runs 51 tests, including the full pipeline through `ablate.py` with a deterministic fake agent and judge, auth preflight, case setup/gates, the unlocked margin pilot, scorecard context categories, icon validation, tamper detection, the budget cap, and the A0 pre-prune condition.
+`pytest -q tests` runs 53 tests, including the full pipeline through `ablate.py` with a deterministic fake agent and judge, auth preflight, case setup/gates, the unlocked margin pilot, scorecard context categories, icon validation, tamper detection, the budget cap, the A0 pre-prune condition, skill reference links, and the published inventory example from an installed path containing spaces.
+
+The skill scores **A (99/100)** under the Tons of Skills marketplace rubric
+(validator v7.0 / schema 4.1.0), with no errors or warnings. All four agents pass
+that validator; native `claude plugin validate .` also passes without warnings.
+This is static validation, separate from the seed-case measurements below.
+The skill is shorter after restructuring; the existing 4,500-byte skill budget
+and 9,300-byte total budget remain unchanged. The linked experiment guide loads
+on demand before ablation, rather than duplicating setup details in the entrypoint.
 
 ## Live results so far
 
