@@ -1,8 +1,10 @@
 # earned-context
 
-> Every instruction you give an agent costs context. This proves which ones pay for it.
+> Every instruction you give an agent costs context. Measure which ones earn their place.
 
 A Claude Code plugin with one skill, four subagents, and a deterministic orchestrator. It audits agent-facing text (AGENTS.md, CLAUDE.md, skills, cursor rules, design docs), turns enforceable rules into checks, and runs a pre-registered, blinded ablation to show which of the remaining text earns its place in the context window.
+
+The original prompt came from **[Lauren (@poteto)](https://x.com/poteto)**. Jeremy Longshore turned it into a reusable skill and expanded it into this plugin, with executable gates, subagents, tests and evaluation tooling. Credit for the original prompt belongs to Lauren.
 
 ## Who does what
 
@@ -13,7 +15,7 @@ A Claude Code plugin with one skill, four subagents, and a deterministic orchest
 | 3 Ablate | **`ablate.py`, no LLM**, ideally in CI | `task-miner` (fable/medium) beforehand | `calibrate_probes.py`, hash lock, leak audit, judge-noise check |
 | 4 Fix | main session (skill) | `failure-analyst` (fable/medium) → `enforcer` | `prove_check.py` |
 
-The agent being tested and the judge are **not** subagents. Each runs as its own headless `claude -p` process with isolated config, so nothing from the orchestrating session leaks in. The plan file refuses to lock if the judge's model is the same as the agent's.
+The agent being tested and the judge are **not** subagents. Each runs as its own headless `claude -p` process, with settings/MCP isolation and transcript leak checks. An empty config directory requires separate authentication; the prereg template explains the OAuth and API-key options. These checks detect supported leak patterns; they are not an operating-system sandbox. The plan file refuses to lock if the judge and agent have the same configured model name.
 
 ## Model and effort
 
@@ -23,7 +25,7 @@ Every subagent is configured for **fable / medium**, marked `default-unmeasured`
 python skills/earned-context/scripts/tune_agents.py . claim-auditor --grid haiku:medium,sonnet:medium,fable:medium
 ```
 
-This runs the agent's seed cases (`evals/agents/<agent>/cases/`) through its gate script, picks the cheapest setting within the margin of the best, and rewrites both `settings.json` and the agent's frontmatter. `tests/test_agents.py` fails CI if the two disagree.
+This runs the agent's seed cases (`evals/agents/<agent>/cases/`) through its gate script, chooses the first setting in the runner's cost-ranking order within the margin of the best pass rate, and rewrites both `settings.json` and the agent's frontmatter. It records time and reported cost, but selection uses that ranking rather than measured billing. `tests/test_agents.py` fails CI if the two disagree. Use `--dry-run` to record results without changing defaults.
 
 ## Scripts
 
@@ -41,7 +43,7 @@ This runs the agent's seed cases (`evals/agents/<agent>/cases/`) through its gat
 | `leak_audit.py` | finds which files were actually opened; flags reads outside the workdir, probe access, git-history access, and context that differs between runs |
 | `blind.py` | strips SHAs, branch names, labels, notes, and edits to the text under test; keeps the key separate |
 | `judge.py` | has a separate model grade the blinded diff and build log; re-grades about 20% to measure its own noise |
-| `score.py` | applies the pre-registered rule; refuses if judge noise ≥ margin; deletes only text a task actually exercised |
+| `score.py` | applies the pre-registered rule; refuses if judge noise ≥ margin; proposes deletions only for text a task actually exercised |
 | `ablate.py` | runs the stages in order, with hashes of each finished stage's outputs, a budget cap, and resume |
 | `cluster_failures.py` | groups recurring probe failures and rubric deductions for the failure-analyst |
 | `tune_agents.py` | the model × effort grid per subagent, scored by its gate script |
@@ -86,7 +88,11 @@ The first two rows preserve earlier measurements; they were not rerun for this u
 
 ## Credits
 
-Based on a prompt by Lauren (SpaceX). It set out the core method: replace agent-facing prose with executable checks, then run a pre-registered, blinded A/B/C ablation to prove what text earns its context window. This repo turns that prompt into a skill, subagents and scripts.
+**Original prompt: [Lauren (@poteto)](https://x.com/poteto).** Her prompt supplied the core method: replace mechanically enforceable agent instructions with executable checks, then evaluate the remaining context with a pre-registered, blinded A/B/C ablation.
+
+**Implementation and extensions: [Jeremy Longshore](https://github.com/jeremylongshore).** This repository turns that prompt into a reusable Claude Code skill and expands it with four subagents, deterministic Python orchestration, calibrated probe gates, authentication preflight, a margin pilot, context-leak checks, scorecards and regression tests.
+
+Thank you, Lauren, for sharing the prompt that started this project. This is an independent implementation, not an official SpaceX or Grok project.
 
 ## License
 

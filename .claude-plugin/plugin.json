@@ -1,7 +1,7 @@
 {
   "name": "earned-context",
   "version": "0.3.0",
-  "description": "Audit agent-facing text (AGENTS.md, CLAUDE.md, skills, cursor rules, architecture/spec docs), turn every mechanically checkable rule into a lint, type or test, delete prose that restates code, then prove with a pre-registered, blinded ablation which remaining instructions earn their context window. Based on a prompt by Lauren (SpaceX).",
+  "description": "Measure which agent instructions earn their context: turn enforceable rules into checks, then test the rest with blinded ablation. A Claude Code plugin expanded from Lauren (@poteto)'s original prompt.",
   "author": {
     "name": "Jeremy Longshore",
     "url": "https://github.com/jeremylongshore"
@@ -9,16 +9,18 @@
   "homepage": "https://github.com/jeremylongshore/earned-context",
   "repository": "https://github.com/jeremylongshore/earned-context",
   "keywords": [
+    "claude-code",
+    "claude-code-plugin",
+    "agent-skills",
     "context-engineering",
-    "agents-md",
-    "claude-md",
-    "cursor-rules",
-    "prompt-audit",
-    "ablation",
-    "evals",
-    "pre-registration",
-    "lint",
-    "agent-skills"
+    "agent-instructions",
+    "prompt-engineering",
+    "ablation-study",
+    "llm-evaluation",
+    "ai-agents",
+    "developer-tools",
+    "python",
+    "software-testing"
   ],
   "license": "MIT"
 }
