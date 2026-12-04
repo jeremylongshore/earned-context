@@ -59,6 +59,8 @@ Or try it from a local clone without installing: `claude --plugin-dir /path/to/e
 
 Then ask: "run earned-context on this repo".
 
+See [CHANGELOG.md](CHANGELOG.md) for release history.
+
 ## Run phase 3 in CI
 
 Before locking, measure a dedicated non-evaluation task with

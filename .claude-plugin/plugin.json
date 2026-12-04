@@ -1,6 +1,6 @@
 {
   "name": "earned-context",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Measure which agent instructions earn their context: turn enforceable rules into checks, then test the rest with blinded ablation. A Claude Code plugin expanded from Lauren (@poteto)'s original prompt.",
   "author": {
     "name": "Jeremy Longshore",

@@ -5,7 +5,7 @@ tools: [Read, Grep, Glob, Bash]
 model: fable
 effort: medium
 color: blue
-version: 0.3.0
+version: 0.4.0
 author: Jeremy Longshore (@jeremylongshore)
 tags: [earned-context, claim-auditor]
 disallowedTools: []

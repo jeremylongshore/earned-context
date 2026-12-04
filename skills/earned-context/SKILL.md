@@ -2,7 +2,7 @@
 name: earned-context
 description: Audit agent instructions, replace enforceable rules with checks, and test remaining context by blinded ablation. Use when pruning or measuring agent-facing text. Trigger with "audit my agent instructions" or "run earned-context".
 allowed-tools: [Read, Edit, Write, Agent, "Bash(python *)", "Bash(git *)"]
-version: 0.3.0
+version: 0.4.0
 author: Jeremy Longshore (@jeremylongshore)
 license: MIT
 compatibility: Requires Claude Code with plugin agents, Python 3.10+, Git and Bash; live ablation needs authenticated agent/judge commands.
