@@ -62,6 +62,8 @@ checks are not a security sandbox.
   their limited synthetic scope documented in the README.
 
 The local Cursor CLI is signed out, so live Cursor inference and inherited
-model/effort telemetry are unverified. GitHub-hosted CI is blocked by an account
-billing lock; the repository checks are run locally. The publisher portal
-requires an authenticated account before the submission form is available.
+model/effort telemetry are unverified. [GitHub CI on the Cursor implementation
+commit](https://github.com/jeremylongshore/earned-context/actions/runs/47550829976)
+passed all 66 tests, the agent-text budget check and Cursor packaging drift
+check. The publisher portal requires an authenticated account before the
+submission form is available.

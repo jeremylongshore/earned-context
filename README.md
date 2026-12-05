@@ -114,6 +114,9 @@ inherited model/effort behavior on Cursor have not been measured: the local
 Cursor CLI is signed out. [Submission details](docs/cursor-submission.md) keep
 these validation limits explicit for review.
 
+[GitHub CI on the Cursor implementation commit](https://github.com/jeremylongshore/earned-context/actions/runs/47550829976)
+passes all 66 tests, the agent-text budget check and Cursor packaging drift check.
+
 ## Live results so far
 
 The configured defaults (Fable, explicit medium effort in the tuning command) were run against seed cases through their real check scripts. Times and costs below are means per run:
