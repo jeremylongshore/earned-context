@@ -2,7 +2,7 @@
 
 > Every instruction you give an agent costs context. Measure which ones earn their place.
 
-A Claude Code plugin with one skill, four subagents, and a deterministic orchestrator. It audits agent-facing text (AGENTS.md, CLAUDE.md, skills, cursor rules, design docs), turns enforceable rules into checks, and runs a pre-registered, blinded ablation to show which of the remaining text earns its place in the context window.
+A Claude Code and Cursor plugin with one skill, four subagents, and a deterministic orchestrator. It audits agent-facing text (AGENTS.md, CLAUDE.md, skills, Cursor rules, design docs), turns enforceable rules into checks, and runs a pre-registered, blinded ablation to show which of the remaining text earns its place in the context window.
 
 The original prompt came from **[Lauren (@poteto)](https://x.com/poteto)**. Jeremy Longshore turned it into a reusable skill and expanded it into this plugin, with executable gates, subagents, tests and evaluation tooling. Credit for the original prompt belongs to Lauren.
 
@@ -15,7 +15,7 @@ The original prompt came from **[Lauren (@poteto)](https://x.com/poteto)**. Jere
 | 3 Ablate | **`ablate.py`, no LLM**, ideally in CI | `task-miner` (fable/medium) beforehand | `calibrate_probes.py`, hash lock, leak audit, judge-noise check |
 | 4 Fix | main session (skill) | `failure-analyst` (fable/medium) → `enforcer` | `prove_check.py` |
 
-The agent being tested and the judge are **not** subagents. Each runs as its own headless `claude -p` process, with settings/MCP isolation and transcript leak checks. An empty config directory requires separate authentication; the prereg template explains the OAuth and API-key options. These checks detect supported leak patterns; they are not an operating-system sandbox. The plan file refuses to lock if the judge and agent have the same configured model name.
+The agent being tested and the judge are **not** subagents. Each runs as its own headless process: `claude -p` in the default prereg template, or `cursor-agent -p` in the separate Cursor template. Empty config directories require separate authentication; the templates and host guide explain the options. Transcript checks detect supported leak patterns; they are not an operating-system sandbox. The plan refuses to lock if judge and agent have the same configured model name.
 
 ## Model and effort
 
@@ -26,6 +26,12 @@ python skills/earned-context/scripts/tune_agents.py . claim-auditor --grid haiku
 ```
 
 This runs the agent's seed cases (`evals/agents/<agent>/cases/`) through its gate script, chooses the first setting in the runner's cost-ranking order within the margin of the best pass rate, and rewrites both `settings.json` and the agent's frontmatter. It records time and reported cost, but selection uses that ranking rather than measured billing. `tests/test_agents.py` fails CI if the two disagree. Use `--dry-run` to record results without changing defaults.
+
+Cursor definitions are generated from those canonical files and request
+`claude-fable-5-2[effort=medium]`. Cursor model access depends on the account;
+the existing Claude Code seed results are not Cursor measurements. Run
+`python skills/earned-context/scripts/build_cursor.py` after tuning or changing
+an agent; CI's `--check` detects stale Cursor packaging without changing files.
 
 ## Scripts
 
@@ -48,14 +54,31 @@ This runs the agent's seed cases (`evals/agents/<agent>/cases/`) through its gat
 | `cluster_failures.py` | groups recurring probe failures and rubric deductions for the failure-analyst |
 | `tune_agents.py` | the model × effort grid per subagent, scored by its gate script |
 | `agent_text_lint.py` | CI guard against regrowth: byte budgets, dangling paths, enforceable-looking rules |
+| `build_cursor.py` | builds Cursor manifests and agent definitions from canonical metadata/settings; checks drift offline |
 
 ## Install
+
+**Claude Code**
 
 ```
 /plugin install earned-context --marketplace jeremylongshore/earned-context
 ```
 
 Or try it from a local clone without installing: `claude --plugin-dir /path/to/earned-context`.
+
+**Cursor**
+
+Use the main branch, which contains `.cursor-plugin/plugin.json`; the v0.4.0
+release predates Cursor support. Load a local clone with Cursor's own CLI:
+
+```bash
+cursor-agent --plugin-dir /path/to/earned-context
+```
+
+The Cursor manifest discovers the shared skill and four generated Cursor agents.
+See the [Cursor host guide](skills/earned-context/references/cursor.md) for
+model settings, isolation and the Cursor worker/judge prereg template.
+Marketplace submission and approval are separate from local installation.
 
 Then ask: "run earned-context on this repo".
 
@@ -73,7 +96,8 @@ bound and **strictly greater than judge noise**, as the scoring gate requires.
 
 ## Test
 
-`pytest -q tests` runs 53 tests, including the full pipeline through `ablate.py` with a deterministic fake agent and judge, auth preflight, case setup/gates, the unlocked margin pilot, scorecard context categories, icon validation, tamper detection, the budget cap, the A0 pre-prune condition, skill reference links, and the published inventory example from an installed path containing spaces.
+Install test dependencies with `python -m pip install -r requirements-test.txt`.
+`pytest -q tests` runs 66 tests, including the full pipeline through `ablate.py` with deterministic Claude- and Cursor-format agent/judge fixtures, auth preflight, case setup/gates, the unlocked margin pilot, host-specific scorecard context categories, icon validation, tamper detection, the budget cap, the A0 pre-prune condition, reference links, generated Cursor packaging, pinned upstream schemas, quoted judge arguments and installed paths containing spaces.
 
 The skill scores **A (99/100)** under the Tons of Skills marketplace rubric
 (validator v7.0 / schema 4.1.0), with no errors or warnings. All four agents pass
@@ -82,6 +106,13 @@ This is static validation, separate from the seed-case measurements below.
 The skill is shorter after restructuring; the existing 4,500-byte skill budget
 and 9,300-byte total budget remain unchanged. The linked experiment guide loads
 on demand before ablation, rather than duplicating setup details in the entrypoint.
+
+Cursor manifest checks use the upstream schemas at commit
+`a19705b938adff9da71d626b13e8c7901370f8ef`. Cursor fixture tests cover transcript
+parsing, gate execution and the complete blinded pipeline. Live inference and
+inherited model/effort behavior on Cursor have not been measured: the local
+Cursor CLI is signed out. [Submission details](docs/cursor-submission.md) keep
+these validation limits explicit for review.
 
 ## Live results so far
 

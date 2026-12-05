@@ -1,14 +1,34 @@
 {
   "name": "earned-context",
-  "metadata": {"description": "Measure which agent instructions earn their context through executable checks and blinded ablation. Expanded from Lauren (@poteto)'s original prompt."},
-  "owner": {"name": "Jeremy Longshore", "url": "https://github.com/jeremylongshore"},
+  "metadata": {
+    "description": "Measure which agent instructions earn their context through executable checks and blinded ablation. Expanded from Lauren (@poteto)'s original prompt."
+  },
+  "owner": {
+    "name": "Jeremy Longshore",
+    "url": "https://github.com/jeremylongshore"
+  },
   "plugins": [
     {
       "name": "earned-context",
       "version": "0.4.0",
       "source": "./",
       "description": "Measure which agent instructions earn their context: turn enforceable rules into checks, then test the rest with blinded ablation. Expanded from Lauren (@poteto)'s original prompt.",
-      "keywords": ["claude-code", "claude-code-plugin", "agent-skills", "context-engineering", "agent-instructions", "prompt-engineering", "ablation-study", "llm-evaluation", "ai-agents", "developer-tools", "python", "software-testing"]
+      "keywords": [
+        "claude-code",
+        "claude-code-plugin",
+        "agent-skills",
+        "context-engineering",
+        "agent-instructions",
+        "prompt-engineering",
+        "ablation-study",
+        "llm-evaluation",
+        "ai-agents",
+        "developer-tools",
+        "python",
+        "software-testing",
+        "cursor",
+        "cursor-plugin"
+      ]
     }
   ]
 }

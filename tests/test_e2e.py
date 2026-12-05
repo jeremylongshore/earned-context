@@ -142,12 +142,33 @@ def make_setup(repo, tmp_path):
     return abl, p
 
 
-def test_ablate_orchestrator_end_to_end(repo, tmp_path):
+@pytest.mark.parametrize("host", ["claude", "cursor"])
+def test_ablate_orchestrator_end_to_end(repo, tmp_path, host):
     import ablate
+    if host == "cursor":
+        policy = repo / ".cursor/rules/policy.mdc"
+        policy.parent.mkdir(parents=True)
+        policy.write_text("---\nalwaysApply: true\n---\nPrefer immutable orders.\n")
+        from conftest import git
+        git(repo, "add", "-A"); git(repo, "commit", "-qm", "Cursor rule fixture")
     abl, p = make_setup(repo, tmp_path)
+    if host == "cursor":
+        pr = json.loads(p.read_text())
+        pr["agent"]["cmd"] += " --cursor --prompt-arg {prompt}"
+        pr["agent"]["host"] = "cursor"
+        pr["text_under_test"].append(".cursor/rules/**")
+        pr["judge"]["cmd"] += " --prompt-arg {prompt}"
+        p.write_text(json.dumps(pr)); p.with_suffix(".json.lock").unlink()
+        assert prereg.main(["lock", str(p)]) == 0
     assert ablate.main([str(p), str(repo), "HEAD", str(abl / "w")]) == 0
     v = json.loads((abl / "w/report/verdict.json").read_text())
     assert v["winner"] == "B"
+    if host == "cursor":
+        leaks = json.loads((abl / "w/leaks.json").read_text())
+        assert any("docs/domain/orders.md" in r["opened"] for r in leaks["runs"])
+        assert ".cursor/rules/policy.mdc" in v["auto_loaded_never_opened"]["A"]
+        assert "AGENTS.md" in v["auto_loaded_never_opened"]["A"]
+        assert ".cursor/rules/policy.mdc" not in v["never_opened"]["A"]
     cal = (abl / "w/calibration.json").read_text()
     assert '"frac": 1.0' in cal and '"frac": 0.0' in cal  # passes solved, fails unsolved
 

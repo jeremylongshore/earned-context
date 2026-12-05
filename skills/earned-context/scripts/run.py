@@ -56,9 +56,10 @@ def agent_preflight(pr: dict, conds: Path) -> None:
         if error:
             raise RuntimeError(
                 "Agent preflight failed with the configured command/environment before experiment runs. "
-                "Check authentication: an empty CLAUDE_CONFIG_DIR cannot use the normal OAuth login. "
-                "Supply an API key through the environment, or retain authenticated config and use "
-                "--setting-sources project --strict-mcp-config. No credential/output values are echoed."
+                "Check authentication: an empty CLAUDE_CONFIG_DIR or CURSOR_CONFIG_DIR does not inherit "
+                "your normal login. Supply provider credentials through the environment, or retain "
+                "authenticated config with the host's settings/MCP isolation. "
+                "No credential/output values are echoed."
             )
 
 

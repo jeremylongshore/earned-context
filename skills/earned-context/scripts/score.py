@@ -16,7 +16,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from common import PreregError, apply_prune_rule, coverage, dump, load_prereg, stat
+from common import PreregError, apply_prune_rule, coverage, dump, load_prereg, matches, stat
 
 
 def run_score(sc: dict, judge_score: float, probe_fraction: float) -> float:
@@ -88,8 +88,8 @@ def main(argv=None) -> int:
         opened[r["condition"]].update(r["opened"])
     unopened = {c: set(manifest["conditions"][c]["text_files"]) - opened[c] for c in order}
     annotated_auto = set(leaks.get("auto_loaded_note", []))
-    auto_loaded = {c: sorted(unopened[c] & annotated_auto) for c in order}
-    never = {c: sorted(unopened[c] - annotated_auto) for c in order}
+    auto_loaded = {c: sorted(p for p in unopened[c] if matches(p, annotated_auto)) for c in order}
+    never = {c: sorted(unopened[c] - set(auto_loaded[c])) for c in order}
     skills_never = {c: [f for f in never[c] if f.endswith("SKILL.md")] for c in order}
 
     md = [f"# Context ablation scorecard\n",

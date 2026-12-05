@@ -1,7 +1,7 @@
 # Experiment design and recovery
 
-Read this before planning phase 3. Commands below use `CLAUDE_PLUGIN_ROOT` for
-the installed plugin and `EC_REPO` for the committed target repository. Set
+Read this before planning phase 3. Commands below resolve either host's plugin
+root and use `EC_REPO` for the committed target repository. Set
 `EC_OUT` to a writable scratch directory outside the target. Paths may contain
 spaces. The scripts use Python's standard library; pytest is needed for tests.
 
@@ -13,10 +13,11 @@ not validated judgments.
 
 ```bash
 set -eu
-: "${CLAUDE_PLUGIN_ROOT:?set the installed plugin directory}"
+EC_PLUGIN_ROOT="${CURSOR_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
+: "${EC_PLUGIN_ROOT:?set the installed plugin directory}"
 : "${EC_REPO:?set the target repository}"
 : "${EC_OUT:?set an output directory outside the target}"
-python "$CLAUDE_PLUGIN_ROOT/skills/earned-context/scripts/inventory.py" \
+python "$EC_PLUGIN_ROOT/skills/earned-context/scripts/inventory.py" \
   "$EC_REPO" --out "$EC_OUT/inventory.json" --md "$EC_OUT/inventory.md"
 ```
 
@@ -52,7 +53,7 @@ task, at least three replicates and judge repeats enabled. Once its paths and
 commands are configured, this call runs the agent and judge and may incur cost:
 
 ```bash
-python "$CLAUDE_PLUGIN_ROOT/skills/earned-context/scripts/pilot.py" \
+python "$EC_PLUGIN_ROOT/skills/earned-context/scripts/pilot.py" \
   "$EC_PILOT_PREREG" "$EC_REPO" "$EC_BASE" B --reps 3 --out "$EC_OUT/pilot.json"
 ```
 
@@ -69,6 +70,10 @@ workflow so the interactive session receives only the report. A local run
 requires the same key/transcript blinding boundary.
 
 ## Authentication and isolation
+
+For Cursor-hosted workflows and Cursor CLI experiment workers/judges, read the
+[Cursor host guide](cursor.md) and use its separate prereg template. The default
+template below retains Claude Code commands.
 
 The prereg template's `_auth` field explains authentication. With OAuth, retain
 the authenticated Claude config and use `--setting-sources project

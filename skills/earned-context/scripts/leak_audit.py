@@ -18,6 +18,7 @@ from pathlib import Path
 from common import PreregError, dump, load_prereg, matches
 
 AUTO_LOADED = {"CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md"}
+CURSOR_AUTO_LOADED = {"AGENTS.md", ".cursorrules", ".cursor/rules/**"}
 PATH_TOKEN = re.compile(r"(?:(?<=\s)|^|(?<=['\"=]))((?:\.{0,2}/)?[\w.\-]+(?:/[\w.\-*]+)*\.(?:md|mdc|txt))\b")
 FILE_KEYS = ("file_path", "path", "notebook_path", "pattern", "glob")
 HISTORY = re.compile(r"\bgit\s+(log|show|reflog|checkout|restore|stash|cat-file|rev-list|blame)\b")
@@ -31,6 +32,23 @@ def tool_uses(transcript: Path):
             continue
         if ev.get("type") == "system" and ev.get("subtype") == "init":
             yield "__init__", ev
+        # Cursor emits tool_call events, not Claude's assistant content blocks.
+        # Accept the current protobuf oneof and the older direct-key JSON shape.
+        if ev.get("type") == "tool_call" and ev.get("subtype") == "started":
+            call = ev.get("tool_call") or {}
+            tool = call.get("tool") or {}
+            kind, value = tool.get("case"), tool.get("value") or {}
+            names = {"readToolCall": "Read", "grepToolCall": "Grep",
+                     "globToolCall": "Glob", "shellToolCall": "Bash",
+                     "lsToolCall": "Glob", "semSearchToolCall": "Grep"}
+            if not kind:
+                kind = next((k for k in names if k in call), None)
+                value = call.get(kind) or {}
+            if kind in names:
+                args = dict(value.get("args") or {})
+                if "globPattern" in args and "glob" not in args:
+                    args["glob"] = args.pop("globPattern")
+                yield names[kind], args
         msg = ev.get("message") or {}
         content = msg.get("content") if isinstance(msg, dict) else None
         for block in content if isinstance(content, list) else []:
@@ -116,7 +134,7 @@ def review(pr: dict, runs: Path, out: Path) -> int:
         "runs": results,
         "context_differs_between_runs": contamination,
         "open_counts": {c: dict(v) for c, v in opened_any.items()},
-        "auto_loaded_note": sorted(AUTO_LOADED),
+        "auto_loaded_note": sorted(CURSOR_AUTO_LOADED if pr.get("agent", {}).get("host") == "cursor" else AUTO_LOADED),
         "leak_count": sum(len(r["leaks"]) for r in results) + int(contamination),
     }
     dump(report, out)

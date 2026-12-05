@@ -1,7 +1,7 @@
 {
   "name": "earned-context",
   "version": "0.4.0",
-  "description": "Measure which agent instructions earn their context: turn enforceable rules into checks, then test the rest with blinded ablation. A Claude Code plugin expanded from Lauren (@poteto)'s original prompt.",
+  "description": "Measure which agent instructions earn their context: turn enforceable rules into checks, then test the rest with blinded ablation. A Claude Code and Cursor plugin expanded from Lauren (@poteto)'s original prompt.",
   "author": {
     "name": "Jeremy Longshore",
     "url": "https://github.com/jeremylongshore"
@@ -20,7 +20,9 @@
     "ai-agents",
     "developer-tools",
     "python",
-    "software-testing"
+    "software-testing",
+    "cursor",
+    "cursor-plugin"
   ],
   "license": "MIT"
 }

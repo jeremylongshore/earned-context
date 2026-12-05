@@ -3,6 +3,23 @@
 All notable changes to earned-context are documented here. The format follows
 Keep a Changelog, and releases use Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- Cursor plugin and marketplace manifests, with four generated agent definitions
+  derived from the canonical Claude agents and measured-setting registry.
+- Cursor CLI worker/judge prereg template, host setup guide, packaging drift
+  checks and fixtures for Cursor stream-json transcripts.
+
+### Fixed
+
+- Audit Cursor tool-call reads, searches and shell commands instead of silently
+  ignoring them; annotate potentially auto-loaded Cursor rules in scorecards.
+- Pass judge prompt/model arguments with shell quoting and support isolated
+  judge environments; reject nonzero judge commands even if they print a score.
+- Resolve inventory script paths from either host's plugin-root environment.
+
 ## [0.4.0] - 2026-12-03
 
 First tagged release, including all 15 source commits through `eb2f09b`.

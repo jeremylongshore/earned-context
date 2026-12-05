@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import pytest
 from urllib.parse import unquote, urlsplit
 
 
@@ -23,7 +24,8 @@ def test_skill_reference_navigation_resolves():
                 assert target.is_file(), (doc, destination)
 
 
-def test_published_inventory_example_is_portable_and_read_only(repo, tmp_path):
+@pytest.mark.parametrize("root_env", ["CLAUDE_PLUGIN_ROOT", "CURSOR_PLUGIN_ROOT"])
+def test_published_inventory_example_is_portable_and_read_only(repo, tmp_path, root_env):
     """Run the actual documented command away from the plugin, with spaced paths."""
     plugin = tmp_path / "installed plugin"
     plugin.symlink_to(ROOT, target_is_directory=True)
@@ -35,8 +37,10 @@ def test_published_inventory_example_is_portable_and_read_only(repo, tmp_path):
     python_bin = tmp_path / "bin"
     python_bin.mkdir()
     (python_bin / "python").symlink_to(sys.executable)
-    env = {**os.environ, "CLAUDE_PLUGIN_ROOT": str(plugin), "EC_REPO": str(repo),
+    env = {k: v for k, v in os.environ.items() if k not in {"CLAUDE_PLUGIN_ROOT", "CURSOR_PLUGIN_ROOT"}}
+    env.update({root_env: str(plugin), "EC_REPO": str(repo),
            "EC_OUT": str(output), "PATH": f"{python_bin}{os.pathsep}{os.environ['PATH']}"}
+    )
     result = subprocess.run(["bash", "-c", command], cwd=output, env=env,
                             capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr

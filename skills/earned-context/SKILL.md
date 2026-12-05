@@ -5,7 +5,7 @@ allowed-tools: [Read, Edit, Write, Agent, "Bash(python *)", "Bash(git *)"]
 version: 0.4.0
 author: Jeremy Longshore (@jeremylongshore)
 license: MIT
-compatibility: Requires Claude Code with plugin agents, Python 3.10+, Git and Bash; live ablation needs authenticated agent/judge commands.
+compatibility: Claude Code or Cursor with plugin agents; Python 3.10+, Git, Bash and authenticated agent/judge commands for live runs.
 tags: [context-engineering, ablation, agent-instructions]
 argument-hint: "[repo-path]"
 ---
@@ -22,7 +22,7 @@ Use a committed repo and this plugin's agents. Before phase 3, read the [experim
 
 ## Instructions
 
-Use Read for evidence, Agent for subagents, Edit/Write for artifacts, and Bash for gates/Git. Script paths start here.
+Use Read for evidence, Agent/Task for subagents, Edit/Write for artifacts, and Bash for gates/Git. Script paths start here.
 
 1. Run [inventory.py](scripts/inventory.py); give file batches to `claim-auditor`. Gate output with `validate_claims.py`. False claims are `restates` with current-code evidence.
 2. Give each `enforceable` claim to an `enforcer` in its own worktree. Merge only after `prove_check.py` passes; unresolved claims become `judgment`. Delete restatements, condense judgment in the root file, install `agent_text_lint.py` in CI at current byte budgets, and commit **BASE**.

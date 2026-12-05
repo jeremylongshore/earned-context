@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/cursor/plugins",
+  "commit": "a19705b938adff9da71d626b13e8c7901370f8ef",
+  "source_directory": "schemas",
+  "license_declared_in_upstream_readme": "MIT",
+  "purpose": "Pinned upstream conformance fixtures; not authored by earned-context.",
+  "sha256": {
+    "plugin.schema.json": "31db124b1c7e43c22abb13ebf7e7c74556482e480fd492b80638d815c85b96b1",
+    "marketplace.schema.json": "50c85058bf329588401fd2fc93180a574fa64abbb6c2606400febfb6f4d094e8"
+  }
+}
